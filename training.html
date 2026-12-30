@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Training</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/auth.js"></script>
+    <style>
+        .message { display: none; padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; }
+        .message.success { display: block; background: #e3f5ea; color: #1d6b3c; border: 1px solid #2e9e5b; }
+        .message.error { display: block; background: #fdeaea; color: #a12b2b; border: 1px solid #d64545; }
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+        .actions { display: flex; gap: 6px; }
+        .full-width { grid-column: 1 / -1; }
+        .section-title { color: var(--main); margin: 25px 0 10px; }
+        .hint { font-size: 12px; color: #5b6b80; margin-top: 3px; }
+        .suggest-box { display: none; background: #eef2f9; border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: 6px; font-size: 14px; margin-top: 12px; }
+        .suggest-box.urgent { background: #fdeaea; border-left-color: #d64545; }
+        input[readonly] { background: #eef2f9; }
+        .status-select { padding: 5px; font-size: 13px; }
+        .left-tag { color: #c0392b; font-weight: bold; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">Employee Forecasting System</div>
+        <ul>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="employees.html">Employees</a></li>
+            <li><a href="training.html" class="active">Training</a></li>
+            <li><a href="requirements.html">Requirements</a></li>
+            <li><a href="notice.html">Notices</a></li>
+            <li><a href="reports.html">Reports</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="index.html">Logout</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1 class="page-title">Training Planning</h1>
+
+        <div id="message" class="message"></div>
+
+        <div class="form-box">
+            <h3 id="formTitle" style="margin-bottom: 12px;">Add Training</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="traineeName">Trainee Name *</label>
+                    <input type="text" id="traineeName" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="replacing">Replacing Employee *</label>
+                    <select id="replacing"></select>
+                    <span class="hint">The employee who is leaving or has left.</span>
+                </div>
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <input type="text" id="department" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="trainer">Trainer Name</label>
+                    <input type="text" id="trainer" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="startDate">Training Start Date *</label>
+                    <input type="date" id="startDate">
+                </div>
+                <div class="form-group">
+                    <label for="endDate">Training End Date *</label>
+                    <input type="date" id="endDate">
+                </div>
+                <div class="form-group">
+                    <label for="status">Status *</label>
+                    <select id="status">
+                        <option value="Not Started">Not Started</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="form-group full-width">
+                    <label for="topics">Training Topics (optional)</label>
+                    <input type="text" id="topics" placeholder="e.g. Workflow, tools, current projects" autocomplete="off">
+                </div>
+            </div>
+
+            <div id="suggestBox" class="suggest-box"></div>
+
+            <div class="btn-row">
+                <button type="button" class="btn" id="saveBtn">Add Training</button>
+                <button type="button" class="btn btn-secondary" id="cancelBtn" style="display:none;">Cancel Edit</button>
+            </div>
+        </div>
+
+        <h2 class="section-title">Training Records</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Trainee</th>
+                        <th>Replacing</th>
+                        <th>Department</th>
+                        <th>Replaced Person's Last Day</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Trainer</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="trainingBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer class="footer">
+        &copy; 2026 Employee Forecasting System
+    </footer>
+
+    <script src="js/storage.js"></script>
+    <script src="js/forecast.js"></script>
+    <script>
+        // Show any error on the page itself
+        window.onerror = function (msg, src, line) {
+            var box = document.getElementById("message");
+            box.textContent = "Error: " + msg + " (line " + line + ")";
+            box.className = "message error";
+        };
+
+        var editingId = null;
+
+        function el(id) { return document.getElementById(id); }
+
+        function showMessage(text, type) {
+            var box = el("message");
+            box.textContent = text;
+            box.className = "message " + type;
+        }
+
+        function getList(key) {
+            var list = getData(key);
+            return Array.isArray(list) ? list : [];
+        }
+
+        function findEmployee(id) {
+            return getList(KEYS.employees).find(function (e) {
+                return e.id === id;
+            });
+        }
+
+        // ----- Dropdown: employees who are leaving, plus those who left and have no replacement yet -----
+        function fillEmployeeDropdown(keepId) {
+            var select = el("replacing");
+            select.innerHTML = "";
+
+            var first = document.createElement("option");
+            first.value = "";
+            first.textContent = "-- Select employee --";
+            select.appendChild(first);
+
+            var trainingList = getList(KEYS.training);
+
+            var rows = getList(KEYS.employees).map(function (e) {
+                return { e: e, lc: getLifecycle(e, trainingList) };
+            }).filter(function (r) {
+                if (r.e.id === keepId) return true;
+                if (!r.lc.isFormer) return true;
+                return !r.lc.training;   // left, but no replacement training yet
+            }).sort(function (a, b) {
+                if (a.lc.isFormer !== b.lc.isFormer) return a.lc.isFormer ? 1 : -1;
+                return a.lc.lastWorkingDay - b.lc.lastWorkingDay;
+            });
+
+            rows.forEach(function (r) {
+                var o = document.createElement("option");
+                o.value = r.e.id;
+                o.textContent = r.e.fullName + " (" + r.e.department + ", last day " +
+                                formatDisplay(r.lc.lastWorkingDay) + ")" + (r.lc.isFormer ? " - LEFT" : "");
+                select.appendChild(o);
+            });
+
+            if (keepId) select.value = keepId;
+        }
+
+        // ----- When an employee is chosen: show department and suggestion -----
+        function onEmployeeChange() {
+            var emp = findEmployee(el("replacing").value);
+            var box = el("suggestBox");
+            box.className = "suggest-box";
+
+            if (!emp) {
+                el("department").value = "";
+                box.style.display = "none";
+                return;
+            }
+
+            el("department").value = emp.department;
+
+            var settings = getSettings();
+            var lc = getLifecycle(emp, getList(KEYS.training));
+            var lastDay = lc.lastWorkingDay;
+            var start, end;
+
+            if (lc.isFormer) {
+                box.className = "suggest-box urgent";
+                box.textContent = emp.fullName + " has already left (last day " + formatDisplay(lastDay) +
+                    "). Start the replacement training as soon as possible.";
+                start = today();
+                end = addMonths(start, settings.trainingMonths);
+            } else {
+                var when = lc.daysToTrainingStart < 0
+                    ? "This date has already passed by " + Math.abs(lc.daysToTrainingStart) + " days, so start as soon as possible."
+                    : "That is " + lc.daysToTrainingStart + " days from today.";
+                if (lc.daysToTrainingStart < 0) box.className = "suggest-box urgent";
+
+                box.textContent = "Last working day of " + emp.fullName + ": " + formatDisplay(lastDay) +
+                    ". Suggested start date: " + formatDisplay(lc.trainingStart) + ". " + when;
+
+                start = lc.trainingStart < today() ? today() : lc.trainingStart;
+                end = addMonths(start, settings.trainingMonths);
+                if (end > lastDay) end = lastDay;
+            }
+            box.style.display = "block";
+
+            // Fill the dates automatically only when adding a new training
+            if (!editingId && el("startDate").value === "") {
+                el("startDate").value = formatDate(start);
+                el("endDate").value = formatDate(end);
+            }
+        }
+
+        // ----- Validation -----
+        function validateForm() {
+            var name = el("traineeName").value.trim();
+            var empId = el("replacing").value;
+            var start = el("startDate").value;
+            var end = el("endDate").value;
+
+            if (name === "" || empId === "" || start === "" || end === "") {
+                return "Please fill all fields marked with *.";
+            }
+            if (end <= start) {
+                return "Training end date must be after the start date.";
+            }
+
+            var emp = findEmployee(empId);
+            if (emp) {
+                var lc = getLifecycle(emp, getList(KEYS.training));
+                if (!lc.isFormer && end > formatDate(lc.lastWorkingDay)) {
+                    return "Training must end on or before the last working day of " +
+                           emp.fullName + " (" + formatDisplay(lc.lastWorkingDay) + ").";
+                }
+            }
+
+            var duplicate = getList(KEYS.training).some(function (t) {
+                return t.replacingEmployeeId === empId &&
+                       t.status !== "Cancelled" &&
+                       t.id !== editingId;
+            });
+            if (duplicate && el("status").value !== "Cancelled") {
+                return "A training is already planned for this employee. Edit it or cancel it first.";
+            }
+            return "";
+        }
+
+        // ----- Form actions -----
+        function resetForm() {
+            el("traineeName").value = "";
+            el("trainer").value = "";
+            el("startDate").value = "";
+            el("endDate").value = "";
+            el("status").value = "Not Started";
+            el("topics").value = "";
+            el("department").value = "";
+            el("suggestBox").style.display = "none";
+
+            editingId = null;
+            fillEmployeeDropdown("");
+            el("formTitle").textContent = "Add Training";
+            el("saveBtn").textContent = "Add Training";
+            el("cancelBtn").style.display = "none";
+        }
+
+        function saveTraining() {
+            var error = validateForm();
+            if (error !== "") {
+                showMessage(error, "error");
+                return;
+            }
+
+            var emp = findEmployee(el("replacing").value);
+            var data = {
+                traineeName: el("traineeName").value.trim(),
+                replacingEmployeeId: emp.id,
+                replacingName: emp.fullName,
+                department: emp.department,
+                trainer: el("trainer").value.trim(),
+                startDate: el("startDate").value,
+                endDate: el("endDate").value,
+                status: el("status").value,
+                topics: el("topics").value.trim()
+            };
+
+            if (editingId) {
+                updateItem(KEYS.training, editingId, data);
+                showMessage("Training updated successfully.", "success");
+            } else {
+                addItem(KEYS.training, data);
+                showMessage("Training added successfully.", "success");
+            }
+
+            resetForm();
+            renderTable();
+        }
+
+        function editTraining(id) {
+            var t = getItemById(KEYS.training, id);
+            if (!t) return;
+
+            editingId = id;
+            fillEmployeeDropdown(t.replacingEmployeeId);
+
+            el("traineeName").value = t.traineeName;
+            el("trainer").value = t.trainer || "";
+            el("startDate").value = t.startDate;
+            el("endDate").value = t.endDate;
+            el("status").value = t.status;
+            el("topics").value = t.topics || "";
+            onEmployeeChange();
+
+            el("formTitle").textContent = "Edit Training";
+            el("saveBtn").textContent = "Update Training";
+            el("cancelBtn").style.display = "inline-block";
+            window.scrollTo(0, 0);
+        }
+
+        function removeTraining(id) {
+            var t = getItemById(KEYS.training, id);
+            if (!t) return;
+            if (!confirm("Delete the training of " + t.traineeName + "? This cannot be undone.")) return;
+
+            deleteItem(KEYS.training, id);
+            if (editingId === id) resetForm();
+            showMessage("Training deleted.", "success");
+            renderTable();
+        }
+
+        function changeStatus(id, status) {
+            updateItem(KEYS.training, id, { status: status });
+            showMessage("Status changed to " + status + ".", "success");
+            renderTable();
+        }
+
+        // ----- Table -----
+        function makeCell(text) {
+            var td = document.createElement("td");
+            td.textContent = text;
+            return td;
+        }
+
+        function renderTable() {
+            var body = el("trainingBody");
+            body.innerHTML = "";
+
+            var list = getList(KEYS.training).slice().sort(function (a, b) {
+                return a.startDate < b.startDate ? -1 : 1;
+            });
+
+            if (list.length === 0) {
+                var tr = document.createElement("tr");
+                var td = document.createElement("td");
+                td.colSpan = 9;
+                td.textContent = "No trainings added yet.";
+                tr.appendChild(td);
+                body.appendChild(tr);
+                return;
+            }
+
+            var trainingList = getList(KEYS.training);
+
+            list.forEach(function (t) {
+                var emp = findEmployee(t.replacingEmployeeId);
+                var lc = emp ? getLifecycle(emp, trainingList) : null;
+
+                var tr = document.createElement("tr");
+                tr.appendChild(makeCell(t.traineeName));
+
+                var repTd = document.createElement("td");
+                repTd.textContent = emp ? emp.fullName : (t.replacingName || "") + " (removed)";
+                if (lc && lc.isFormer) {
+                    var tag = document.createElement("div");
+                    tag.className = "left-tag";
+                    tag.textContent = "LEFT";
+                    repTd.appendChild(tag);
+                }
+                tr.appendChild(repTd);
+
+                tr.appendChild(makeCell(t.department));
+                tr.appendChild(makeCell(lc ? formatDisplay(lc.lastWorkingDay) : "-"));
+                tr.appendChild(makeCell(formatDisplay(parseDate(t.startDate))));
+                tr.appendChild(makeCell(formatDisplay(parseDate(t.endDate))));
+                tr.appendChild(makeCell(t.trainer || "-"));
+
+                var statusTd = document.createElement("td");
+                var sel = document.createElement("select");
+                sel.className = "status-select";
+                ["Not Started", "In Progress", "Completed", "Cancelled"].forEach(function (s) {
+                    var o = document.createElement("option");
+                    o.value = s;
+                    o.textContent = s;
+                    sel.appendChild(o);
+                });
+                sel.value = t.status;
+                sel.addEventListener("change", function () { changeStatus(t.id, sel.value); });
+                statusTd.appendChild(sel);
+                tr.appendChild(statusTd);
+
+                var actionTd = document.createElement("td");
+                var box = document.createElement("div");
+                box.className = "actions";
+
+                var editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "btn btn-small";
+                editBtn.textContent = "Edit";
+                editBtn.addEventListener("click", function () { editTraining(t.id); });
+
+                var delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "btn btn-danger btn-small";
+                delBtn.textContent = "Delete";
+                delBtn.addEventListener("click", function () { removeTraining(t.id); });
+
+                box.appendChild(editBtn);
+                box.appendChild(delBtn);
+                actionTd.appendChild(box);
+                tr.appendChild(actionTd);
+
+                body.appendChild(tr);
+            });
+        }
+
+        // ----- Connect buttons first -----
+        el("saveBtn").addEventListener("click", saveTraining);
+        el("cancelBtn").addEventListener("click", function () {
+            resetForm();
+            showMessage("Edit cancelled.", "success");
+        });
+        el("replacing").addEventListener("change", onEmployeeChange);
+
+        // ----- Start -----
+        fillEmployeeDropdown("");
+        renderTable();
+    </script>
+
+</body>
+</html>
