@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/auth.js"></script>
+    <style>
+        .message { display: none; padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; }
+        .message.error { display: block; background: #fdeaea; color: #a12b2b; border: 1px solid #d64545; }
+
+        .top-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        .updated { font-size: 12px; color: #5b6b80; }
+
+        /* Today box */
+        .todo { background: #fff; border: 1px solid var(--border); border-left: 6px solid var(--green); border-radius: 8px; padding: 16px 18px; margin-bottom: 24px; }
+        .todo.sev-red { border-left-color: var(--red); }
+        .todo.sev-orange { border-left-color: #e67e22; }
+        .todo.sev-yellow { border-left-color: var(--yellow); }
+        .todo h2 { font-size: 16px; color: var(--main); margin-bottom: 8px; }
+        .todo ul { list-style: none; }
+        .todo li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+        .todo li:last-child { border-bottom: none; }
+        .todo .txt { flex: 1; min-width: 220px; }
+        .badge-blue { background: var(--accent); }
+
+        /* Cards: 3 x 2 */
+        .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+        @media (max-width: 700px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .card { cursor: pointer; }
+        .card .number { font-size: 36px; line-height: 1.1; }
+        .card .sub { font-size: 12px; color: #5b6b80; margin-top: 6px; }
+        .card.blue { border-top-color: var(--accent); }
+        .card.red { border-top-color: var(--red); }
+        .card.orange { border-top-color: #e67e22; }
+        .card.green { border-top-color: var(--green); }
+        .card.active { outline: 2px solid var(--accent); }
+
+        /* Layout */
+        .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 24px; align-items: start; margin-bottom: 24px; }
+        .side-col { display: flex; flex-direction: column; gap: 24px; }
+        @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+        .panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+        .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+        .panel h2, .panel h3 { color: var(--main); font-size: 17px; }
+        .panel .table-wrap { border: none; }
+        .legend { font-size: 12px; color: #5b6b80; margin-bottom: 10px; }
+        .filter-info { font-size: 13px; }
+        .link { color: var(--accent); font-size: 13px; text-decoration: none; font-weight: bold; }
+        .btn-link { display: inline-block; text-decoration: none; }
+
+        /* Table */
+        td .big { font-weight: bold; }
+        td .small { font-size: 12px; color: #5b6b80; display: block; }
+        td .rep { font-size: 12px; display: block; margin-top: 4px; font-weight: bold; }
+        td .tag { display: block; margin-top: 4px; }
+        .t-red { color: var(--red); }
+        .t-yellow { color: #a97c00; }
+        .t-green { color: var(--green); }
+        .t-grey { color: #5b6b80; }
+        tr.urgent-red td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+        tr.urgent-orange td:first-child { box-shadow: inset 4px 0 0 #e67e22; }
+        tr.urgent-yellow td:first-child { box-shadow: inset 4px 0 0 var(--yellow); }
+
+        /* Right column */
+        .empty-text { color: #5b6b80; font-size: 14px; }
+        .bar-row { margin-bottom: 14px; }
+        .bar-label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 4px; }
+        .bar-track { background: var(--soft); border-radius: 6px; height: 12px; overflow: hidden; }
+        .bar-fill { background: var(--accent); height: 100%; }
+        .short-text { color: var(--red); font-weight: bold; white-space: nowrap; }
+        .ok-text { color: var(--green); font-weight: bold; white-space: nowrap; }
+        .leave-note { font-size: 12px; color: #5b6b80; margin-top: 3px; }
+        .notice-item { border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 14px; }
+        .notice-item:last-of-type { border-bottom: none; }
+        .notice-date { color: #5b6b80; font-size: 12px; }
+
+        /* Former employees */
+        details.former { margin-bottom: 24px; }
+        details.former summary { cursor: pointer; font-weight: bold; color: var(--main); font-size: 17px; }
+        details.former .inner { margin-top: 14px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">Employee Forecasting System</div>
+        <ul>
+            <li><a href="dashboard.html" class="active">Dashboard</a></li>
+            <li><a href="employees.html">Employees</a></li>
+            <li><a href="training.html">Training</a></li>
+            <li><a href="requirements.html">Requirements</a></li>
+            <li><a href="notice.html">Notices</a></li>
+            <li><a href="reports.html">Reports</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="index.html">Logout</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1 class="page-title">Dashboard</h1>
+
+        <div id="message" class="message"></div>
+
+        <div class="top-line">
+            <span class="updated" id="updated"></span>
+            <button type="button" class="btn btn-small btn-secondary" id="refreshBtn">Refresh</button>
+        </div>
+
+        <div class="todo" id="todoBox">
+            <h2>Today: what needs action</h2>
+            <ul id="todoList"></ul>
+        </div>
+
+        <div class="cards">
+            <div class="card blue" id="cCurrent" role="button" tabindex="0">
+                <h3>Current Employees</h3><div class="number" id="nCurrent">0</div><div class="sub" id="sCurrent"></div>
+            </div>
+            <div class="card red" id="cOverdue" role="button" tabindex="0">
+                <h3>Replacements Overdue</h3><div class="number" id="nOverdue">0</div><div class="sub">Click to see who</div>
+            </div>
+            <div class="card orange" id="cNotice" role="button" tabindex="0">
+                <h3>In Notice Period</h3><div class="number" id="nNotice">0</div><div class="sub">Click to see who</div>
+            </div>
+            <div class="card blue" id="cLeave" role="button" tabindex="0">
+                <h3>On Leave Today</h3><div class="number" id="nLeave">0</div><div class="sub">Click to see who</div>
+            </div>
+            <div class="card orange" id="cTrial" role="button" tabindex="0">
+                <h3>On Trial</h3><div class="number" id="nTrial">0</div><div class="sub" id="sTrial">Click to see who</div>
+            </div>
+            <div class="card green" id="cShortage" role="button" tabindex="0">
+                <h3>Total Staff Shortage</h3><div class="number" id="nShortage">0</div><div class="sub">Click to see departments</div>
+            </div>
+        </div>
+
+        <div class="layout">
+            <div class="panel" id="departuresPanel">
+                <div class="panel-head">
+                    <h2>Upcoming Departures</h2>
+                    <span class="filter-info" id="filterInfo"></span>
+                </div>
+                <p class="legend" id="legend"></p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Last Day</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="forecastBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="side-col">
+                <div class="panel" id="shortagePanel">
+                    <div class="panel-head">
+                        <h3>Staff Shortage</h3>
+                        <a class="link" href="requirements.html">Edit</a>
+                    </div>
+                    <div id="shortageChart"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>Latest Notices</h3>
+                        <a class="link" href="notice.html">See all</a>
+                    </div>
+                    <div id="noticeList"></div>
+                </div>
+            </div>
+        </div>
+
+        <details class="panel former" id="formerBox">
+            <summary id="formerTitle">Former Employees (0)</summary>
+            <div class="inner">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Left On</th>
+                                <th>How</th>
+                                <th>Reason</th>
+                                <th>Replacement</th>
+                            </tr>
+                        </thead>
+                        <tbody id="formerBody"></tbody>
+                    </table>
+                </div>
+                <p style="margin-top: 10px;"><a class="link" href="employees.html">Open the Employees page for full details</a></p>
+            </div>
+        </details>
+    </div>
+
+    <footer class="footer">
+        &copy; 2026 Employee Forecasting System
+    </footer>
+
+    <script src="js/storage.js"></script>
+    <script src="js/forecast.js"></script>
+    <script>
+        // Show any error on the page itself
+        window.onerror = function (msg, src, line) {
+            var box = document.getElementById("message");
+            box.textContent = "Error: " + msg + " (line " + line + ")";
+            box.className = "message error";
+        };
+
+        var filterMode = "all";   // "all", "overdue", "notice", "leave" or "trial"
+
+        function el(id) { return document.getElementById(id); }
+
+        function getList(key) {
+            var list = getData(key);
+            return Array.isArray(list) ? list : [];
+        }
+
+        function makeCell(text) {
+            var td = document.createElement("td");
+            td.textContent = text;
+            return td;
+        }
+
+        function badge(color, text) {
+            var span = document.createElement("span");
+            span.className = "badge badge-" + color;
+            span.textContent = text;
+            return span;
+        }
+
+        function emptyRow(body, cols, text) {
+            var tr = document.createElement("tr");
+            var td = document.createElement("td");
+            td.colSpan = cols;
+            td.textContent = text;
+            tr.appendChild(td);
+            body.appendChild(tr);
+        }
+
+        function line(className, text) {
+            var s = document.createElement("span");
+            s.className = className;
+            s.textContent = text;
+            return s;
+        }
+
+        function isOverdue(lc) { return lc.replacementLabel === "Overdue: hire now"; }
+        function trialPending(r) { return !!r.trial && r.trial.state === "Pending"; }
+        function needsApproval(r) { return !!r.trial && r.trial.needsApproval; }
+
+        // 0 = most urgent
+        function urgencyRank(r) {
+            if (isOverdue(r.lc) || needsApproval(r)) return 0;
+            if (r.lc.color === "orange") return 1;
+            if (r.lc.color === "yellow") return 2;
+            return 3;
+        }
+
+        function daysText(lc) {
+            if (lc.daysLeft === 0) return "last day is today";
+            if (lc.daysLeft === 1) return "1 day left";
+            return lc.daysLeft + " days left";
+        }
+
+        // ----- "Today" box -----
+        function renderTodo(current, former, shortList) {
+            var items = [];
+
+            var approval = current.filter(needsApproval);
+            if (approval.length > 0) {
+                items.push({ sev: "red", tag: "Urgent",
+                    text: "Trial ended, approval needed: " + approval.map(function (r) { return r.e.fullName; }).join(", ") +
+                          ". Please approve or reject.",
+                    href: "employees.html", btn: "Decide trial" });
+            }
+
+            current.filter(function (r) {
+                return trialPending(r) && !needsApproval(r) && r.trial.daysLeft <= 2;
+            }).forEach(function (r) {
+                items.push({ sev: "orange", tag: "Soon",
+                    text: r.e.fullName + " (" + r.e.department + "): the trial " +
+                          (r.trial.daysLeft === 0 ? "ends today" : "ends in " + r.trial.daysLeft + " day(s)") +
+                          ". Get ready to approve or reject.",
+                    href: "employees.html", btn: "Open" });
+            });
+
+            var overdue = current.filter(function (r) { return isOverdue(r.lc); });
+            if (overdue.length > 0) {
+                var names = overdue.slice(0, 4).map(function (r) { return r.e.fullName; }).join(", ");
+                if (overdue.length > 4) names += " and " + (overdue.length - 4) + " more";
+                items.push({ sev: "red", tag: "Urgent",
+                    text: overdue.length + " replacement(s) overdue: " + names + ". Start hiring and training now.",
+                    href: "training.html", btn: "Plan training" });
+            }
+
+            current.filter(function (r) { return r.lc.daysLeft <= 7; }).forEach(function (r) {
+                items.push({ sev: "orange", tag: "Soon",
+                    text: r.e.fullName + " (" + r.e.department + "): " + daysText(r.lc) + ".",
+                    href: "employees.html", btn: "Open" });
+            });
+
+            var limit = addDays(today(), -30);
+            former.filter(function (r) { return !r.lc.training && r.lc.lastWorkingDay >= limit; }).forEach(function (r) {
+                items.push({ sev: "red", tag: "Urgent",
+                    text: r.e.fullName + " left on " + formatDisplay(r.lc.lastWorkingDay) +
+                          " and has no replacement. Replacement needed immediately.",
+                    href: "training.html", btn: "Plan training" });
+            });
+
+            if (shortList.length > 0) {
+                items.push({ sev: "yellow", tag: "Check",
+                    text: "Staff shortage: " + shortList.map(function (s) {
+                        return s.department + " short by " + s.shortage;
+                    }).join(", ") + ".",
+                    href: "requirements.html", btn: "Requirements" });
+            }
+
+            var onLeave = current.filter(function (r) { return !!r.leave; });
+            var ul = el("todoList");
+            ul.innerHTML = "";
+
+            var worst = "green";
+            items.forEach(function (it) {
+                if (it.sev === "red") worst = "red";
+                else if (it.sev === "orange" && worst !== "red") worst = "orange";
+                else if (it.sev === "yellow" && worst === "green") worst = "yellow";
+            });
+            el("todoBox").className = "todo sev-" + worst;
+
+            if (items.length === 0) {
+                var li0 = document.createElement("li");
+                li0.appendChild(badge("green", "All good"));
+                li0.appendChild(line("txt", "Nothing urgent today. All replacements are on track."));
+                ul.appendChild(li0);
+            }
+
+            items.forEach(function (it) {
+                var li = document.createElement("li");
+                li.appendChild(badge(it.sev, it.tag));
+                li.appendChild(line("txt", it.text));
+
+                var a = document.createElement("a");
+                a.className = "btn btn-small btn-link";
+                a.href = it.href;
+                a.textContent = it.btn;
+                li.appendChild(a);
+                ul.appendChild(li);
+            });
+
+            if (onLeave.length > 0) {
+                var li1 = document.createElement("li");
+                li1.appendChild(badge("blue", "Info"));
+                li1.appendChild(line("txt", "On leave today: " + onLeave.map(function (r) {
+                    return r.e.fullName + " (" + r.leave.type + ", back after " + formatDisplay(parseDate(r.leave.to)) + ")";
+                }).join(", ") + "."));
+                ul.appendChild(li1);
+            }
+        }
+
+        // ----- Departures table -----
+        function renderForecast(current) {
+            var body = el("forecastBody");
+            body.innerHTML = "";
+
+            var rows = current.filter(function (r) {
+                if (filterMode === "overdue") return isOverdue(r.lc);
+                if (filterMode === "notice") return r.lc.color === "orange";
+                if (filterMode === "leave") return !!r.leave;
+                if (filterMode === "trial") return trialPending(r);
+                return true;
+            }).sort(function (a, b) {
+                var d = urgencyRank(a) - urgencyRank(b);
+                return d !== 0 ? d : a.lc.lastWorkingDay - b.lc.lastWorkingDay;
+            });
+
+            // Filter message
+            var names = { overdue: "replacements overdue", notice: "notice period", leave: "on leave today", trial: "on trial" };
+            var info = el("filterInfo");
+            info.innerHTML = "";
+            if (filterMode !== "all") {
+                info.appendChild(document.createTextNode("Showing: " + names[filterMode] + "  "));
+                var b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn btn-small btn-secondary";
+                b.textContent = "Show all";
+                b.addEventListener("click", function () { filterMode = "all"; renderAll(); });
+                info.appendChild(b);
+            }
+
+            if (rows.length === 0) {
+                emptyRow(body, 5, current.length === 0
+                    ? "No current employees yet. Add employees on the Employees page."
+                    : "Nobody matches this filter.");
+                return;
+            }
+
+            rows.forEach(function (r) {
+                var lc = r.lc;
+                var tr = document.createElement("tr");
+                var rank = urgencyRank(r);
+                if (rank === 0) tr.className = "urgent-red";
+                else if (rank === 1) tr.className = "urgent-orange";
+                else if (rank === 2) tr.className = "urgent-yellow";
+
+                // Name + role
+                var nameTd = document.createElement("td");
+                nameTd.appendChild(line("big", r.e.fullName));
+                nameTd.appendChild(line("small", r.e.role));
+                tr.appendChild(nameTd);
+
+                tr.appendChild(makeCell(r.e.department));
+
+                // Last day + days left
+                var dayTd = document.createElement("td");
+                dayTd.appendChild(line("big", formatDisplay(lc.lastWorkingDay)));
+                dayTd.appendChild(line("small", daysText(lc)));
+                tr.appendChild(dayTd);
+
+                // Status: main badge, replacement line, then trial and leave badges when they apply
+                var stTd = document.createElement("td");
+                stTd.appendChild(badge(lc.color, lc.label));
+                var repText;
+                if (lc.training) {
+                    repText = "Replacement: " + lc.training.traineeName + " (" + lc.training.status + ")";
+                } else if (isOverdue(lc)) {
+                    repText = "No replacement. Was due to start " + formatDisplay(lc.trainingStart);
+                } else {
+                    repText = "Start training by " + formatDisplay(lc.trainingStart);
+                }
+                stTd.appendChild(line("rep t-" + lc.replacementColor, repText));
+
+                if (trialPending(r)) {
+                    var t1 = document.createElement("span");
+                    t1.className = "tag";
+                    t1.appendChild(badge(r.trial.color, r.trial.label));
+                    stTd.appendChild(t1);
+                }
+                if (r.leave) {
+                    var t2 = document.createElement("span");
+                    t2.className = "tag";
+                    t2.appendChild(badge("blue", "On leave: " + r.leave.type + " until " + formatDisplay(parseDate(r.leave.to))));
+                    stTd.appendChild(t2);
+                }
+                tr.appendChild(stTd);
+
+                // Action
+                var actTd = document.createElement("td");
+                var a = document.createElement("a");
+                if (needsApproval(r)) {
+                    a.className = "btn btn-small btn-link";
+                    a.href = "employees.html";
+                    a.textContent = "Decide trial";
+                } else if (lc.training) {
+                    a.className = "btn btn-small btn-link btn-secondary";
+                    a.href = "employees.html";
+                    a.textContent = "Details";
+                } else {
+                    a.className = "btn btn-small btn-link";
+                    a.href = "training.html";
+                    a.textContent = "Plan training";
+                }
+                actTd.appendChild(a);
+                tr.appendChild(actTd);
+
+                body.appendChild(tr);
+            });
+        }
+
+        // ----- Former employees -----
+        function renderFormer(former) {
+            var body = el("formerBody");
+            body.innerHTML = "";
+            el("formerTitle").textContent = "Former Employees (" + former.length + ")";
+
+            if (former.length === 0) {
+                emptyRow(body, 6, "No former employees yet.");
+                return;
+            }
+
+            former.forEach(function (r) {
+                var e = r.e, lc = r.lc;
+                var reason = e.exitReason || (lc.label === "Contract completed" ? "Contract ended" : "-");
+
+                var tr = document.createElement("tr");
+                var nameTd = document.createElement("td");
+                nameTd.appendChild(line("big", e.fullName));
+                nameTd.appendChild(line("small", e.role));
+                tr.appendChild(nameTd);
+
+                tr.appendChild(makeCell(e.department));
+                tr.appendChild(makeCell(formatDisplay(lc.lastWorkingDay)));
+
+                var howTd = document.createElement("td");
+                howTd.appendChild(badge(lc.color, lc.label));
+                tr.appendChild(howTd);
+
+                tr.appendChild(makeCell(reason));
+
+                var repTd = document.createElement("td");
+                repTd.appendChild(badge(lc.replacementColor, lc.replacementLabel));
+                tr.appendChild(repTd);
+
+                body.appendChild(tr);
+            });
+        }
+
+        // ----- Shortage (returns total and the list of short departments) -----
+        function renderShortage(current) {
+            var reqs = getRequirements();
+            var chart = el("shortageChart");
+            chart.innerHTML = "";
+            var total = 0;
+            var shortList = [];
+
+            if (reqs.length === 0) {
+                var p = document.createElement("p");
+                p.className = "empty-text";
+                p.textContent = "No staff requirements yet. Add them on the Requirements page.";
+                chart.appendChild(p);
+                return { total: 0, list: [] };
+            }
+
+            reqs.forEach(function (r) {
+                var required = Number(r.required) || 0;
+                var cur = Number(r.current) || 0;
+                var shortage = Math.max(required - cur, 0);
+                total += shortage;
+                if (shortage > 0) shortList.push({ department: r.department, shortage: shortage });
+
+                var onLeave = current.filter(function (x) { return x.e.department === r.department && !!x.leave; }).length;
+                var percent = required > 0 ? Math.min((cur / required) * 100, 100) : 100;
+
+                var row = document.createElement("div");
+                row.className = "bar-row";
+
+                var label = document.createElement("div");
+                label.className = "bar-label";
+                label.appendChild(line("", r.department + ": " + cur + " of " + required));
+                label.appendChild(line(shortage > 0 ? "short-text" : "ok-text",
+                                       shortage > 0 ? "Short by " + shortage : "Fully staffed"));
+
+                var track = document.createElement("div");
+                track.className = "bar-track";
+                var fill = document.createElement("div");
+                fill.className = "bar-fill";
+                fill.style.width = percent + "%";
+                track.appendChild(fill);
+
+                row.appendChild(label);
+                row.appendChild(track);
+                if (onLeave > 0) {
+                    row.appendChild(line("leave-note", onLeave + " of them on leave today, so " + (cur - onLeave) + " available."));
+                }
+                chart.appendChild(row);
+            });
+
+            return { total: total, list: shortList };
+        }
+
+        // ----- Latest notices (3 open ones) -----
+        function renderNotices() {
+            var notices = getOpenNotices();
+            var box = el("noticeList");
+            box.innerHTML = "";
+
+            if (notices.length === 0) {
+                var p = document.createElement("p");
+                p.className = "empty-text";
+                p.textContent = "No open notices.";
+                box.appendChild(p);
+                return;
+            }
+
+            notices.slice(-3).reverse().forEach(function (n) {
+                var item = document.createElement("div");
+                item.className = "notice-item";
+                var title = document.createElement("div");
+                title.textContent = n.title;
+                var date = document.createElement("div");
+                date.className = "notice-date";
+                date.textContent = n.date || "";
+                item.appendChild(title);
+                item.appendChild(date);
+                box.appendChild(item);
+            });
+        }
+
+        // ----- Draw everything -----
+        function renderAll() {
+            var settings = getSettings();
+            var trainingList = getList(KEYS.training);
+
+            var rows = getList(KEYS.employees).map(function (e) {
+                var lc = getLifecycle(e, trainingList);
+                return { e: e, lc: lc, trial: getTrialInfo(e), leave: lc.isFormer ? null : getCurrentLeave(e) };
+            });
+
+            var current = rows.filter(function (r) { return !r.lc.isFormer; });
+            var former = rows.filter(function (r) { return r.lc.isFormer; })
+                .sort(function (a, b) { return b.lc.lastWorkingDay - a.lc.lastWorkingDay; });
+
+            el("legend").textContent =
+                "Alert starts " + getAlertMonths() + " months before the contract ends. Notice period: the last " +
+                getNoticeDays() + " days. Replacement training starts " +
+                (settings.trainingMonths + settings.safetyGapMonths) + " months before the last day.";
+
+            var shortage = renderShortage(current);
+            renderTodo(current, former, shortage.list);
+            renderForecast(current);
+            renderFormer(former);
+            renderNotices();
+
+            // Cards
+            var attention = current.filter(function (r) { return r.lc.color !== "green" || needsApproval(r); }).length;
+            var trials = current.filter(trialPending);
+            el("nCurrent").textContent = current.length;
+            el("sCurrent").textContent = attention + " need attention";
+            el("nOverdue").textContent = current.filter(function (r) { return isOverdue(r.lc); }).length;
+            el("nNotice").textContent = current.filter(function (r) { return r.lc.color === "orange"; }).length;
+            el("nLeave").textContent = current.filter(function (r) { return !!r.leave; }).length;
+            el("nTrial").textContent = trials.length;
+            el("sTrial").textContent = trials.filter(needsApproval).length > 0
+                ? trials.filter(needsApproval).length + " need a decision" : "Click to see who";
+            el("nShortage").textContent = shortage.total;
+            el("cShortage").className = "card " + (shortage.total > 0 ? "red" : "green");
+
+            el("cCurrent").classList.toggle("active", filterMode === "all");
+            el("cOverdue").classList.toggle("active", filterMode === "overdue");
+            el("cNotice").classList.toggle("active", filterMode === "notice");
+            el("cLeave").classList.toggle("active", filterMode === "leave");
+            el("cTrial").classList.toggle("active", filterMode === "trial");
+
+            el("updated").textContent = "Today: " + formatDisplay(today()) + ". Last updated at " +
+                new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+                ". The page refreshes itself every minute.";
+        }
+
+        // ----- Card clicks -----
+        function goToTable(mode) {
+            filterMode = mode;
+            renderAll();
+            el("departuresPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        function onActivate(id, action) {
+            var card = el(id);
+            card.addEventListener("click", action);
+            card.addEventListener("keydown", function (event) {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    action();
+                }
+            });
+        }
+
+        onActivate("cCurrent", function () { goToTable("all"); });
+        onActivate("cOverdue", function () { goToTable("overdue"); });
+        onActivate("cNotice", function () { goToTable("notice"); });
+        onActivate("cLeave", function () { goToTable("leave"); });
+        onActivate("cTrial", function () { goToTable("trial"); });
+        onActivate("cShortage", function () {
+            el("shortagePanel").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        el("refreshBtn").addEventListener("click", renderAll);
+
+        // ----- Start -----
+        renderAll();
+        setInterval(renderAll, 60000);                 // every minute
+        window.addEventListener("storage", renderAll); // when another tab changes the data
+    </script>
+
+</body>
+</html>
