@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notices</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/auth.js"></script>
+    <style>
+        .message { display: none; padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; }
+        .message.success { display: block; background: #e3f5ea; color: #1d6b3c; border: 1px solid #2e9e5b; }
+        .message.error { display: block; background: #fdeaea; color: #a12b2b; border: 1px solid #d64545; }
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+        .full-width { grid-column: 1 / -1; }
+        textarea { min-height: 90px; resize: vertical; }
+        .filter-row { display: flex; gap: 10px; align-items: center; margin: 20px 0 12px; flex-wrap: wrap; }
+        .filter-row h2 { color: var(--main); flex: 1; min-width: 150px; }
+        .filter-row select { min-width: 170px; }
+        .notice-card { background: var(--card); border: 1px solid var(--border); border-left: 5px solid var(--accent); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+        .notice-card.resolved { opacity: 0.65; border-left-color: #7f8c8d; background: #f3f5f7; }
+        .notice-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+        .notice-title { font-weight: bold; color: var(--main); font-size: 16px; }
+        .notice-meta { font-size: 12px; color: #5b6b80; margin: 4px 0 8px; }
+        .notice-text { font-size: 14px; white-space: pre-wrap; }
+        .resolved-line { font-size: 13px; color: #1d6b3c; font-weight: bold; margin-top: 8px; }
+        .badge-blue { background: var(--accent); }
+        .empty-text { color: #5b6b80; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">Employee Forecasting System</div>
+        <ul>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="employees.html">Employees</a></li>
+            <li><a href="training.html">Training</a></li>
+            <li><a href="requirements.html">Requirements</a></li>
+            <li><a href="notice.html" class="active">Notices</a></li>
+            <li><a href="reports.html">Reports</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="index.html">Logout</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1 class="page-title">Notice Board</h1>
+
+        <div id="message" class="message"></div>
+
+        <div class="form-box">
+            <h3 style="margin-bottom: 12px;">Create Notice</h3>
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label for="title">Title *</label>
+                    <input type="text" id="title" maxlength="100" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="type">Type *</label>
+                    <select id="type">
+                        <option value="General">General</option>
+                        <option value="Contract Ending">Contract Ending</option>
+                        <option value="Start Training">Start Training</option>
+                        <option value="Resignation">Resignation</option>
+                        <option value="Left Suddenly">Left Suddenly</option>
+                        <option value="Trial">Trial</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="sentTo">Sent To *</label>
+                    <select id="sentTo"></select>
+                </div>
+                <div class="form-group full-width">
+                    <label for="text">Message *</label>
+                    <textarea id="text"></textarea>
+                </div>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn" id="addBtn">Add Notice</button>
+                <button type="button" class="btn btn-secondary" id="autoBtn">Generate Automatic Notices</button>
+            </div>
+        </div>
+
+        <div class="filter-row">
+            <h2 id="listTitle">Notices</h2>
+            <select id="filterState">
+                <option value="open">Open notices</option>
+                <option value="resolved">Resolved notices</option>
+                <option value="all">All notices</option>
+            </select>
+            <select id="filterType">
+                <option value="">All Types</option>
+                <option value="General">General</option>
+                <option value="Contract Ending">Contract Ending</option>
+                <option value="Start Training">Start Training</option>
+                <option value="Resignation">Resignation</option>
+                <option value="Left Suddenly">Left Suddenly</option>
+                <option value="Trial">Trial</option>
+            </select>
+        </div>
+
+        <div id="noticeList"></div>
+    </div>
+
+    <footer class="footer">
+        &copy; 2026 Employee Forecasting System
+    </footer>
+
+    <script src="js/storage.js"></script>
+    <script src="js/forecast.js"></script>
+    <script>
+        // Show any error on the page itself
+        window.onerror = function (msg, src, line) {
+            var box = document.getElementById("message");
+            box.textContent = "Error: " + msg + " (line " + line + ")";
+            box.className = "message error";
+        };
+
+        function el(id) { return document.getElementById(id); }
+
+        function showMessage(text, type) {
+            var box = el("message");
+            box.textContent = text;
+            box.className = "message " + type;
+        }
+
+        function getList(key) {
+            var list = getData(key);
+            return Array.isArray(list) ? list : [];
+        }
+
+        // ----- "Sent To" dropdown: All + every department from Settings -----
+        function fillSentTo() {
+            var select = el("sentTo");
+            select.innerHTML = "";
+
+            var depts = getDepartments();
+            if (!Array.isArray(depts) || depts.length === 0) {
+                depts = DEFAULT_SETTINGS.departments;
+            }
+
+            var all = document.createElement("option");
+            all.value = "All";
+            all.textContent = "All Employees";
+            select.appendChild(all);
+
+            depts.forEach(function (name) {
+                var o = document.createElement("option");
+                o.value = name;
+                o.textContent = name + " Department";
+                select.appendChild(o);
+            });
+        }
+
+        // ----- Add a manual notice -----
+        function addNotice() {
+            var title = el("title").value.trim();
+            var text = el("text").value.trim();
+
+            if (title === "" || text === "") {
+                showMessage("Please fill the title and the message.", "error");
+                return;
+            }
+
+            addItem(KEYS.notices, {
+                title: title,
+                text: text,
+                type: el("type").value,
+                sentTo: el("sentTo").value,
+                date: formatDisplay(today()),
+                auto: false
+            });
+
+            el("title").value = "";
+            el("text").value = "";
+            el("type").value = "General";
+            el("sentTo").selectedIndex = 0;
+
+            showMessage("Notice added successfully.", "success");
+            renderNotices();
+        }
+
+        // ----- Automatic notices (use the lifecycle rules) -----
+        function generateAutoNotices() {
+            var employees = getList(KEYS.employees);
+            var trainingList = getList(KEYS.training);
+            var notices = getList(KEYS.notices);
+            var created = 0;
+
+            // Creates one notice, unless a notice with the same key already exists
+            function make(key, title, text, type, dept) {
+                var exists = notices.some(function (n) { return n.autoKey === key; });
+                if (exists) return;
+
+                var item = addItem(KEYS.notices, {
+                    title: title,
+                    text: text,
+                    type: type,
+                    sentTo: dept,
+                    date: formatDisplay(today()),
+                    auto: true,
+                    autoKey: key
+                });
+                notices.push(item);
+                created++;
+            }
+
+            // Replacement sentence used in every notice
+            function repInfo(lc) {
+                if (lc.training) {
+                    return "Replacement: " + lc.training.traineeName + " (training " + lc.training.status + ", " +
+                           formatDisplay(parseDate(lc.training.startDate)) + " to " +
+                           formatDisplay(parseDate(lc.training.endDate)) + ").";
+                }
+                if (lc.isFormer || lc.daysToTrainingStart <= 0) {
+                    return "Replacement needed immediately. No replacement training has started.";
+                }
+                return "Replacement: none yet. Training should start by " + formatDisplay(lc.trainingStart) + ".";
+            }
+
+            employees.forEach(function (e) {
+                var lc = getLifecycle(e, trainingList);
+                var last = formatDisplay(lc.lastWorkingDay);
+                var who = e.fullName + " (" + e.role + ", " + e.department + ")";
+                var rep = repInfo(lc);
+
+                // Trial rejected
+                if (lc.status === "Trial Rejected") {
+                    make("trial-" + e.id + "-" + (e.exitDate || "") + "-rejected",
+                         "Trial rejected: " + e.fullName,
+                         who + " did not pass the trial" + (e.exitDate ? " (last day " + formatDisplay(parseDate(e.exitDate)) + ")" : "") +
+                         ". Reason: " + (e.exitReason || "not written") + ". " + rep,
+                         "Trial", e.department);
+                    return;
+                }
+
+                // Left suddenly
+                if (lc.status === "Left Suddenly") {
+                    make("left-suddenly-" + e.id + "-" + (e.exitDate || ""),
+                         "Left suddenly: " + e.fullName,
+                         who + " left without notice on " + (e.exitDate ? formatDisplay(parseDate(e.exitDate)) : "an unknown date") +
+                         ". Reason: " + (e.exitReason || "not written") + ". Handover: " + (e.handover || "not set") + ". " + rep,
+                         "Left Suddenly", e.department);
+                    return;
+                }
+
+                // Resigned
+                if (lc.status === "Resigned") {
+                    if (!lc.isFormer) {
+                        make("resigned-" + e.id + "-" + (e.exitDate || ""),
+                             "Resignation: " + e.fullName,
+                             who + " resigned on " + (e.exitDate ? formatDisplay(parseDate(e.exitDate)) : "an unknown date") +
+                             ". The notice period is running. Last working day: " + last + " (" + lc.daysLeft + " days left). " + rep,
+                             "Resignation", e.department);
+                    }
+                    return;
+                }
+
+                // Contract completed (only if it ended in the last 30 days)
+                if (lc.isFormer) {
+                    if (lc.daysLeft >= -30) {
+                        make("completed-" + e.id + "-" + e.contractEnd,
+                             "Contract completed: " + e.fullName,
+                             who + ": the contract ended on " + last + ". " + rep,
+                             "Contract Ending", e.department);
+                    }
+                    return;
+                }
+
+                // Trial that has ended, or ends within 2 days
+                var trial = getTrialInfo(e);
+                if (trial && trial.state === "Pending") {
+                    var trialEnd = formatDate(trial.end);
+                    if (trial.needsApproval) {
+                        make("trial-" + e.id + "-" + trialEnd + "-ended",
+                             "Trial ended: decision needed for " + e.fullName,
+                             who + ": the trial ended on " + formatDisplay(trial.end) +
+                             ". Please approve or reject the employee on the Employees page.",
+                             "Trial", e.department);
+                    } else if (trial.daysLeft <= 2) {
+                        make("trial-" + e.id + "-" + trialEnd + "-soon",
+                             "Trial ending soon: " + e.fullName,
+                             who + ": the trial ends on " + formatDisplay(trial.end) + " (" +
+                             (trial.daysLeft === 0 ? "today" : trial.daysLeft + " day(s) left") +
+                             "). Get ready to approve or reject the employee.",
+                             "Trial", e.department);
+                    }
+                }
+
+                // Current employee: alert (under 3 months) or notice period
+                if (lc.color === "yellow" || lc.color === "orange") {
+                    make("contract-ending-" + e.id + "-" + e.contractEnd,
+                         (lc.color === "orange" ? "Notice period: " : "Contract ending soon: ") + e.fullName,
+                         who + ": the contract ends on " + last + " (" + lc.daysLeft + " days left). " + rep,
+                         "Contract Ending", e.department);
+                }
+
+                // Replacement training should already have started
+                if (lc.replacementLabel === "Overdue: hire now") {
+                    make("start-training-" + e.id + "-" + formatDate(lc.trainingStart),
+                         "Start training: replacement for " + e.fullName,
+                         who + " leaves on " + last + ". Training for the replacement should have started by " +
+                         formatDisplay(lc.trainingStart) + ", so please start it now.",
+                         "Start Training", e.department);
+                }
+            });
+
+            if (created === 0) {
+                showMessage("No new notices needed. Everything is up to date.", "success");
+            } else {
+                showMessage(created + " automatic notice(s) created.", "success");
+            }
+            renderNotices();
+        }
+
+        // ----- Delete -----
+        function removeNotice(id) {
+            if (!confirm("Delete this notice?")) return;
+            deleteItem(KEYS.notices, id);
+            showMessage("Notice deleted.", "success");
+            renderNotices();
+        }
+
+        // ----- Show the list (newest first) -----
+        function typeBadgeClass(type) {
+            if (type === "Start Training" || type === "Left Suddenly") return "badge-red";
+            if (type === "Resignation" || type === "Trial") return "badge-orange";
+            if (type === "Contract Ending") return "badge-yellow";
+            return "badge-blue";
+        }
+
+        function renderNotices() {
+            var state = el("filterState").value;
+            var filter = el("filterType").value;
+            var box = el("noticeList");
+            box.innerHTML = "";
+
+            var employees = getList(KEYS.employees);
+            var trainingList = getList(KEYS.training);
+
+            var all = getList(KEYS.notices).map(function (n) {
+                return { n: n, reason: getNoticeResolution(n, employees, trainingList) };
+            });
+
+            var openCount = all.filter(function (r) { return r.reason === ""; }).length;
+            el("listTitle").textContent = "Notices (" + openCount + " open, " + (all.length - openCount) + " resolved)";
+
+            var list = all.filter(function (r) {
+                var matchState = state === "all" || (state === "open" ? r.reason === "" : r.reason !== "");
+                var matchType = filter === "" || r.n.type === filter;
+                return matchState && matchType;
+            }).reverse();
+
+            if (list.length === 0) {
+                var p = document.createElement("p");
+                p.className = "empty-text";
+                p.textContent = state === "open" ? "No open notices." : "No notices found.";
+                box.appendChild(p);
+                return;
+            }
+
+            list.forEach(function (r) {
+                var n = r.n;
+                var card = document.createElement("div");
+                card.className = "notice-card" + (r.reason !== "" ? " resolved" : "");
+
+                var top = document.createElement("div");
+                top.className = "notice-top";
+
+                var title = document.createElement("div");
+                title.className = "notice-title";
+                title.textContent = n.title;
+
+                var right = document.createElement("div");
+                var badge = document.createElement("span");
+                badge.className = "badge " + typeBadgeClass(n.type);
+                badge.textContent = n.type;
+                right.appendChild(badge);
+
+                top.appendChild(title);
+                top.appendChild(right);
+
+                var meta = document.createElement("div");
+                meta.className = "notice-meta";
+                meta.textContent = n.date + "  |  To: " + (n.sentTo === "All" ? "All Employees" : n.sentTo + " Department") +
+                                   (n.auto ? "  |  Automatic" : "");
+
+                var text = document.createElement("div");
+                text.className = "notice-text";
+                text.textContent = n.text || "";
+
+                card.appendChild(top);
+                card.appendChild(meta);
+                card.appendChild(text);
+
+                if (r.reason !== "") {
+                    var res = document.createElement("div");
+                    res.className = "resolved-line";
+                    res.textContent = "Resolved: " + r.reason;
+                    card.appendChild(res);
+                }
+
+                var del = document.createElement("button");
+                del.type = "button";
+                del.className = "btn btn-danger btn-small";
+                del.style.marginTop = "10px";
+                del.textContent = "Delete";
+                del.addEventListener("click", function () { removeNotice(n.id); });
+                card.appendChild(del);
+
+                box.appendChild(card);
+            });
+        }
+
+        // ----- Connect buttons first -----
+        el("addBtn").addEventListener("click", addNotice);
+        el("autoBtn").addEventListener("click", generateAutoNotices);
+        el("filterState").addEventListener("change", renderNotices);
+        el("filterType").addEventListener("change", renderNotices);
+
+        // ----- Start -----
+        fillSentTo();
+        renderNotices();
+    </script>
+
+</body>
+</html>
