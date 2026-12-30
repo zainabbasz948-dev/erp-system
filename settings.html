@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/auth.js"></script>
+    <style>
+        .message { display: none; padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; }
+        .message.success { display: block; background: #e3f5ea; color: #1d6b3c; border: 1px solid #2e9e5b; }
+        .message.error { display: block; background: #fdeaea; color: #a12b2b; border: 1px solid #d64545; }
+        .hint { font-size: 12px; color: #5b6b80; margin-top: 3px; }
+        .dept-list { list-style: none; margin: 10px 0 15px; }
+        .dept-list li { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px; background: #fff; }
+        .dept-add { display: flex; gap: 10px; flex-wrap: wrap; }
+        .dept-add input { flex: 1; min-width: 180px; }
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px; align-items: center; }
+        .section-gap { margin-top: 30px; }
+        .info-line { font-size: 14px; margin-bottom: 8px; }
+        .warn-text { color: #c0392b; font-weight: bold; }
+        .ok-text { color: #1d6b3c; font-weight: bold; }
+        .danger-box { border: 1px solid #d64545; background: #fff7f7; border-radius: 8px; padding: 16px; margin-top: 20px; }
+        .danger-box h3 { color: #a12b2b; margin-bottom: 8px; }
+        input[type="file"] { padding: 6px; background: #fff; max-width: 100%; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">Employee Forecasting System</div>
+        <ul>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="employees.html">Employees</a></li>
+            <li><a href="training.html">Training</a></li>
+            <li><a href="requirements.html">Requirements</a></li>
+            <li><a href="notice.html">Notices</a></li>
+            <li><a href="reports.html">Reports</a></li>
+            <li><a href="settings.html" class="active">Settings</a></li>
+            <li><a href="index.html">Logout</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1 class="page-title">Settings</h1>
+
+        <div id="message" class="message"></div>
+
+        <div class="form-box">
+            <h3 style="margin-bottom: 12px;">Forecast Rules</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="alertMonths">Alert starts (months before contract end)</label>
+                    <input type="number" id="alertMonths" min="1" max="12">
+                    <span class="hint">The "Under N months" alert begins this many months before the contract ends (1 to 12).</span>
+                </div>
+                <div class="form-group">
+                    <label for="noticeDays">Notice period (days)</label>
+                    <input type="number" id="noticeDays" min="1" max="90">
+                    <span class="hint">The last days of the contract, and the notice after a resignation (1 to 90).</span>
+                </div>
+                <div class="form-group">
+                    <label for="trainingMonths">Training duration (months)</label>
+                    <input type="number" id="trainingMonths" min="1" max="24">
+                    <span class="hint">How long a new person needs to be trained (1 to 24).</span>
+                </div>
+                <div class="form-group">
+                    <label for="safetyGapMonths">Safety gap (months)</label>
+                    <input type="number" id="safetyGapMonths" min="0" max="12">
+                    <span class="hint">Extra buffer before the last working day (0 to 12).</span>
+                </div>
+                <div class="form-group">
+                    <label for="trialDays">Trial period for new employees (days)</label>
+                    <input type="number" id="trialDays" min="1" max="30">
+                    <span class="hint">Used when a new employee starts with a trial (1 to 30). A trial that has already started keeps its own dates.</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-box">
+            <h3>Departments / Work Areas</h3>
+            <ul id="dept-list" class="dept-list"></ul>
+            <div class="dept-add">
+                <input type="text" id="newDept" placeholder="New department name" autocomplete="off">
+                <button type="button" class="btn" id="addDeptBtn">Add</button>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button type="button" class="btn" id="saveBtn">Save Settings</button>
+            <button type="button" class="btn btn-secondary" id="resetBtn">Load Default Rules</button>
+        </div>
+
+        <h2 class="page-title section-gap">Backup and Restore</h2>
+
+        <div class="form-box">
+            <p class="info-line" id="countsLine"></p>
+            <p class="info-line" id="backupLine"></p>
+
+            <div class="btn-row">
+                <button type="button" class="btn" id="backupBtn">Download Backup</button>
+            </div>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <label for="restoreFile">Restore from a backup file</label>
+                <input type="file" id="restoreFile" accept=".json,application/json">
+                <span class="hint">Choose a file made by "Download Backup". All current data will be replaced.</span>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="restoreBtn">Restore Backup</button>
+            </div>
+
+            <div class="danger-box">
+                <h3>Clear all data</h3>
+                <p class="info-line">Deletes every employee, training, requirement and notice on this computer (for example, test data before the real work starts). Settings are kept. Download a backup first.</p>
+                <button type="button" class="btn btn-danger" id="clearBtn">Clear All Data</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        &copy; 2026 Employee Forecasting System
+    </footer>
+
+    <script src="js/storage.js"></script>
+    <script src="js/forecast.js"></script>
+    <script>
+        // Show any error on the page itself
+        window.onerror = function (msg, src, line) {
+            var box = document.getElementById("message");
+            box.textContent = "Error: " + msg + " (line " + line + ")";
+            box.className = "message error";
+        };
+
+        var BACKUP_KEY = "efs_last_backup";
+        var departments = [];
+
+        function el(id) { return document.getElementById(id); }
+
+        function showMessage(text, type) {
+            var box = el("message");
+            box.textContent = text;
+            box.className = "message " + type;
+            window.scrollTo(0, 0);
+        }
+
+        function readNumber(id) {
+            var value = el(id).value.trim();
+            return value === "" ? NaN : Number(value);
+        }
+
+        function listOf(key) {
+            var list = getData(key);
+            return Array.isArray(list) ? list : [];
+        }
+
+        // ================= Forecast rules and departments =================
+
+        function cleanDepartments(list) {
+            if (!Array.isArray(list)) return DEFAULT_SETTINGS.departments.slice();
+            var cleaned = list.filter(function (d) {
+                return typeof d === "string" && d.trim() !== "";
+            });
+            return cleaned.length ? cleaned : DEFAULT_SETTINGS.departments.slice();
+        }
+
+        function fillRules(settings) {
+            el("alertMonths").value = Number.isInteger(settings.alertMonths) ? settings.alertMonths : 3;
+            el("noticeDays").value = Number.isInteger(settings.noticeDays) ? settings.noticeDays : 30;
+            el("trainingMonths").value = settings.trainingMonths;
+            el("safetyGapMonths").value = settings.safetyGapMonths;
+            el("trialDays").value = Number.isInteger(settings.trialDays) ? settings.trialDays : 7;
+        }
+
+        function renderDepartments() {
+            var list = el("dept-list");
+            list.innerHTML = "";
+
+            departments.forEach(function (name, index) {
+                var li = document.createElement("li");
+
+                var span = document.createElement("span");
+                span.textContent = name;
+
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn btn-danger btn-small";
+                btn.textContent = "Remove";
+                btn.addEventListener("click", function () { removeDepartment(index); });
+
+                li.appendChild(span);
+                li.appendChild(btn);
+                list.appendChild(li);
+            });
+        }
+
+        function addDepartment() {
+            var input = el("newDept");
+            var name = input.value.trim();
+
+            if (name === "") {
+                showMessage("Please type a department name.", "error");
+                return;
+            }
+            var exists = departments.some(function (d) {
+                return d.toLowerCase() === name.toLowerCase();
+            });
+            if (exists) {
+                showMessage("This department already exists.", "error");
+                return;
+            }
+
+            departments.push(name);
+            input.value = "";
+            renderDepartments();
+            showMessage("Department added. Click Save Settings to keep the changes.", "success");
+        }
+
+        function removeDepartment(index) {
+            var name = departments[index];
+
+            if (departments.length === 1) {
+                showMessage("At least one department is required.", "error");
+                return;
+            }
+            var inUse = listOf(KEYS.employees).some(function (e) { return e.department === name; });
+            if (inUse) {
+                showMessage("Cannot remove " + name + ". Some employees are in this department.", "error");
+                return;
+            }
+
+            departments.splice(index, 1);
+            renderDepartments();
+            showMessage("Department removed. Click Save Settings to keep the changes.", "success");
+        }
+
+        function saveSettingsForm() {
+            var alertMonths = readNumber("alertMonths");
+            var noticeDays = readNumber("noticeDays");
+            var trainingMonths = readNumber("trainingMonths");
+            var safetyGapMonths = readNumber("safetyGapMonths");
+            var trialDays = readNumber("trialDays");
+
+            if (!Number.isInteger(alertMonths) || alertMonths < 1 || alertMonths > 12) {
+                showMessage("Alert months must be a whole number from 1 to 12.", "error");
+                return;
+            }
+            if (!Number.isInteger(noticeDays) || noticeDays < 1 || noticeDays > 90) {
+                showMessage("Notice period must be a whole number of days from 1 to 90.", "error");
+                return;
+            }
+            if (!Number.isInteger(trainingMonths) || trainingMonths < 1 || trainingMonths > 24) {
+                showMessage("Training duration must be a whole number from 1 to 24.", "error");
+                return;
+            }
+            if (!Number.isInteger(safetyGapMonths) || safetyGapMonths < 0 || safetyGapMonths > 12) {
+                showMessage("Safety gap must be a whole number from 0 to 12.", "error");
+                return;
+            }
+            if (!Number.isInteger(trialDays) || trialDays < 1 || trialDays > 30) {
+                showMessage("Trial period must be a whole number of days from 1 to 30.", "error");
+                return;
+            }
+
+            var settings = getSettings();
+            settings.alertMonths = alertMonths;
+            settings.noticeDays = noticeDays;
+            settings.trainingMonths = trainingMonths;
+            settings.safetyGapMonths = safetyGapMonths;
+            settings.trialDays = trialDays;
+            settings.departments = departments.slice();
+
+            if (saveSettings(settings)) {
+                showMessage("Settings saved successfully. All pages now use the new rules.", "success");
+            } else {
+                showMessage("Could not save settings. Please try again.", "error");
+            }
+        }
+
+        function loadDefaultRules() {
+            fillRules({
+                alertMonths: 3,
+                noticeDays: 30,
+                trainingMonths: DEFAULT_SETTINGS.trainingMonths,
+                safetyGapMonths: DEFAULT_SETTINGS.safetyGapMonths,
+                trialDays: 7
+            });
+            showMessage("Default rules loaded. Click Save Settings to keep them.", "success");
+        }
+
+        function loadSettingsForm() {
+            var saved = getSettings();
+            fillRules(saved);
+            departments = cleanDepartments(saved.departments);
+            el("newDept").value = "";
+            renderDepartments();
+        }
+
+        // ================= Backup and restore =================
+
+        function updateBackupInfo() {
+            el("countsLine").textContent = "Data on this computer: " +
+                listOf(KEYS.employees).length + " employees, " +
+                listOf(KEYS.training).length + " trainings, " +
+                listOf(KEYS.requirements).length + " requirements, " +
+                listOf(KEYS.notices).length + " notices.";
+
+            var line = el("backupLine");
+            line.className = "info-line";
+            var last = null;
+            try { last = localStorage.getItem(BACKUP_KEY); } catch (e) {}
+
+            if (!last) {
+                line.className = "info-line warn-text";
+                line.textContent = "No backup has been downloaded yet. Please download one.";
+                return;
+            }
+            var when = new Date(last);
+            var days = Math.floor((Date.now() - when.getTime()) / 86400000);
+            if (days >= 7) {
+                line.className = "info-line warn-text";
+                line.textContent = "Last backup: " + formatDisplay(when) + " (" + days + " days ago). Please download a new one.";
+            } else {
+                line.className = "info-line ok-text";
+                line.textContent = "Last backup: " + formatDisplay(when) +
+                    (days === 0 ? " (today)." : " (" + days + " day(s) ago).");
+            }
+        }
+
+        function collectBackup() {
+            var data = {};
+            Object.keys(KEYS).forEach(function (name) {
+                var raw = localStorage.getItem(KEYS[name]);
+                data[KEYS[name]] = raw ? JSON.parse(raw) : null;
+            });
+            return {
+                app: "Employee Forecasting System",
+                version: 1,
+                savedOn: new Date().toISOString(),
+                data: data
+            };
+        }
+
+        function downloadBackup() {
+            var backup;
+            try {
+                backup = collectBackup();
+            } catch (e) {
+                showMessage("Could not read the saved data, so the backup was not made.", "error");
+                return;
+            }
+
+            var blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+            var url = URL.createObjectURL(blob);
+            var fileName = "efs-backup-" + formatDate(today()) + ".json";
+
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+
+            try { localStorage.setItem(BACKUP_KEY, new Date().toISOString()); } catch (e) {}
+            updateBackupInfo();
+            showMessage(fileName + " downloaded. Keep it in a safe place (for example, copy it to a USB drive or email it to yourself).", "success");
+        }
+
+        // Returns "" if the backup looks fine, or the problem as text
+        function checkBackup(parsed) {
+            if (!parsed || typeof parsed !== "object" || parsed.app !== "Employee Forecasting System") {
+                return "This is not a backup file of the Employee Forecasting System.";
+            }
+            if (!parsed.data || typeof parsed.data !== "object") {
+                return "The backup file has no data in it.";
+            }
+            var d = parsed.data;
+            var listKeys = [KEYS.employees, KEYS.training, KEYS.requirements, KEYS.notices];
+            for (var i = 0; i < listKeys.length; i++) {
+                var v = d[listKeys[i]];
+                if (v !== null && v !== undefined && !Array.isArray(v)) {
+                    return "The backup file is damaged (a list is not in the right form).";
+                }
+            }
+            var s = d[KEYS.settings];
+            if (s !== null && s !== undefined && (typeof s !== "object" || Array.isArray(s))) {
+                return "The backup file is damaged (settings are not in the right form).";
+            }
+            var emps = d[KEYS.employees] || [];
+            for (var j = 0; j < emps.length; j++) {
+                var e = emps[j];
+                if (!e || typeof e.id !== "string" || typeof e.fullName !== "string" ||
+                    !/^\d{4}-\d{2}-\d{2}$/.test(String(e.contractEnd))) {
+                    return "The backup file is damaged (employee " + (j + 1) + " is not complete).";
+                }
+            }
+            return "";
+        }
+
+        function restoreBackup() {
+            var input = el("restoreFile");
+            if (!input.files || input.files.length === 0) {
+                showMessage("Please choose a backup file first.", "error");
+                return;
+            }
+            var file = input.files[0];
+            if (file.size > 5 * 1024 * 1024) {
+                showMessage("This file is too big to be a backup file.", "error");
+                return;
+            }
+
+            var reader = new FileReader();
+            reader.onerror = function () { showMessage("The file could not be read.", "error"); };
+            reader.onload = function () {
+                var parsed;
+                try {
+                    parsed = JSON.parse(reader.result);
+                } catch (e) {
+                    showMessage("This file is not a valid backup file.", "error");
+                    return;
+                }
+
+                var problem = checkBackup(parsed);
+                if (problem !== "") {
+                    showMessage(problem + " Nothing was changed.", "error");
+                    return;
+                }
+
+                var d = parsed.data;
+                function count(key) { return Array.isArray(d[key]) ? d[key].length : 0; }
+
+                var saved = parsed.savedOn ? formatDisplay(new Date(parsed.savedOn)) : "unknown date";
+                var ok = confirm("Restore this backup?\n\n" +
+                    "Backup made on: " + saved + "\n" +
+                    "Employees: " + count(KEYS.employees) + "\n" +
+                    "Trainings: " + count(KEYS.training) + "\n" +
+                    "Requirements: " + count(KEYS.requirements) + "\n" +
+                    "Notices: " + count(KEYS.notices) + "\n\n" +
+                    "All the data now on this computer will be replaced.");
+                if (!ok) return;
+
+                Object.keys(KEYS).forEach(function (name) {
+                    var key = KEYS[name];
+                    if (d[key] === null || d[key] === undefined) {
+                        localStorage.removeItem(key);
+                    } else {
+                        saveData(key, d[key]);
+                    }
+                });
+
+                input.value = "";
+                loadSettingsForm();
+                updateBackupInfo();
+                showMessage("Backup restored successfully.", "success");
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAllData() {
+            var text = prompt("This deletes ALL employees, trainings, requirements and notices on this computer.\n" +
+                              "Settings are kept.\n\nDownload a backup first if you may need the data.\n\n" +
+                              "Type DELETE to confirm:");
+            if (text === null) return;
+            if (text.trim() !== "DELETE") {
+                showMessage("Nothing was deleted. You must type DELETE exactly.", "error");
+                return;
+            }
+
+            [KEYS.employees, KEYS.training, KEYS.requirements, KEYS.notices].forEach(function (key) {
+                localStorage.removeItem(key);
+            });
+            updateBackupInfo();
+            showMessage("All data was cleared. Settings were kept.", "success");
+        }
+
+        // ----- Connect buttons first -----
+        el("addDeptBtn").addEventListener("click", addDepartment);
+        el("saveBtn").addEventListener("click", saveSettingsForm);
+        el("resetBtn").addEventListener("click", loadDefaultRules);
+        el("backupBtn").addEventListener("click", downloadBackup);
+        el("restoreBtn").addEventListener("click", restoreBackup);
+        el("clearBtn").addEventListener("click", clearAllData);
+        el("newDept").addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                addDepartment();
+            }
+        });
+
+        // ----- Start -----
+        loadSettingsForm();
+        updateBackupInfo();
+    </script>
+
+</body>
+</html>
