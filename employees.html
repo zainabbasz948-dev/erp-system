@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employees</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/auth.js"></script>
+    <style>
+        .message { display: none; padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; }
+        .message.success { display: block; background: #e3f5ea; color: #1d6b3c; border: 1px solid #2e9e5b; }
+        .message.error { display: block; background: #fdeaea; color: #a12b2b; border: 1px solid #d64545; }
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+        .filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .filter-row input { flex: 2; min-width: 200px; }
+        .filter-row select { flex: 1; min-width: 150px; }
+        .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .full-width { grid-column: 1 / -1; }
+        .hint { font-size: 12px; color: #5b6b80; margin-top: 3px; }
+        .panel-text { font-size: 14px; margin-bottom: 12px; }
+        .info-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .info-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .info-table td:first-child { width: 220px; font-weight: bold; color: var(--main); }
+        #panel { display: none; border-left: 5px solid var(--accent); }
+        .badge-blue { background: var(--accent); }
+        .stack { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+        .check { display: flex; align-items: center; gap: 8px; font-weight: bold; color: var(--main); }
+        .check input { width: auto; padding: 0; }
+        .sub-title { color: var(--main); font-size: 15px; margin: 18px 0 8px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">Employee Forecasting System</div>
+        <ul>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="employees.html" class="active">Employees</a></li>
+            <li><a href="training.html">Training</a></li>
+            <li><a href="requirements.html">Requirements</a></li>
+            <li><a href="notice.html">Notices</a></li>
+            <li><a href="reports.html">Reports</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="index.html">Logout</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1 class="page-title">Employees</h1>
+
+        <div id="message" class="message"></div>
+
+        <div class="cards">
+            <div class="card"><h3>Current Employees</h3><div class="number" id="cardCurrent">0</div></div>
+            <div class="card"><h3>Need Attention</h3><div class="number" id="cardAttention">0</div></div>
+            <div class="card"><h3>On Leave Today</h3><div class="number" id="cardLeave">0</div></div>
+            <div class="card"><h3>On Trial</h3><div class="number" id="cardTrial">0</div></div>
+            <div class="card"><h3>Former Employees</h3><div class="number" id="cardFormer">0</div></div>
+        </div>
+
+        <!-- Action panel (Renew / Resign / Left Suddenly / Leave / Trial / Details) -->
+        <div id="panel" class="form-box">
+            <h3 id="panelTitle" style="margin-bottom: 12px;"></h3>
+            <div id="panelBody"></div>
+            <div class="btn-row" id="panelButtons"></div>
+        </div>
+
+        <div class="form-box">
+            <h3 id="formTitle" style="margin-bottom: 12px;">Add New Employee</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="fullName">Full Name *</label>
+                    <input type="text" id="fullName" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone *</label>
+                    <input type="text" id="phone" placeholder="e.g. 0300-1234567" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email *</label>
+                    <input type="text" id="email" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="department">Department / Work Area *</label>
+                    <select id="department"></select>
+                </div>
+                <div class="form-group">
+                    <label for="role">Job Role *</label>
+                    <input type="text" id="role" placeholder="e.g. Web Developer" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="status">Type *</label>
+                    <select id="status">
+                        <option value="Professional">Professional</option>
+                        <option value="Trainee">Trainee</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="contractStart">Contract Start Date *</label>
+                    <input type="date" id="contractStart">
+                </div>
+                <div class="form-group">
+                    <label for="contractEnd">Contract End Date *</label>
+                    <input type="date" id="contractEnd">
+                </div>
+                <div class="form-group full-width" id="trialRow">
+                    <label class="check"><input type="checkbox" id="hasTrial"> Starts with a trial period</label>
+                    <span class="hint" id="trialHint"></span>
+                </div>
+                <div class="form-group full-width">
+                    <label for="skills">Skills (optional)</label>
+                    <input type="text" id="skills" placeholder="e.g. HTML, CSS, JavaScript" autocomplete="off">
+                </div>
+                <div class="form-group full-width">
+                    <label for="projects">Projects Handled (optional)</label>
+                    <input type="text" id="projects" autocomplete="off">
+                </div>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn" id="saveBtn">Add Employee</button>
+                <button type="button" class="btn btn-secondary" id="cancelBtn" style="display:none;">Cancel Edit</button>
+            </div>
+        </div>
+
+        <div class="filter-row">
+            <input type="text" id="searchBox" placeholder="Search by name or role..." autocomplete="off">
+            <select id="filterDept"></select>
+            <select id="filterView">
+                <option value="current">Current employees</option>
+                <option value="onleave">On leave today</option>
+                <option value="trial">On trial</option>
+                <option value="former">Former employees</option>
+                <option value="all">All employees</option>
+            </select>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th>Role</th>
+                        <th>Last Day</th>
+                        <th>Days Left</th>
+                        <th>Stage</th>
+                        <th>Replacement</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="employeeBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer class="footer">
+        &copy; 2026 Employee Forecasting System
+    </footer>
+
+    <script src="js/storage.js"></script>
+    <script src="js/forecast.js"></script>
+    <script>
+        // Show any error on the page itself
+        window.onerror = function (msg, src, line) {
+            var box = document.getElementById("message");
+            box.textContent = "Error: " + msg + " (line " + line + ")";
+            box.className = "message error";
+        };
+
+        var editingId = null;
+
+        function el(id) { return document.getElementById(id); }
+        function field(id) { return document.getElementById(id); }
+
+        function showMessage(text, type) {
+            var box = el("message");
+            box.textContent = text;
+            box.className = "message " + type;
+        }
+
+        function getList(key) {
+            var list = getData(key);
+            return Array.isArray(list) ? list : [];
+        }
+
+        function getEmployees() { return getList(KEYS.employees); }
+
+        // ================= Add / edit form =================
+
+        function fillDepartmentDropdowns() {
+            var depts = getDepartments();
+            if (!Array.isArray(depts) || depts.length === 0) {
+                depts = DEFAULT_SETTINGS.departments;
+            }
+
+            var deptSelect = field("department");
+            var filterSelect = field("filterDept");
+            var keepDept = deptSelect.value;
+            var keepFilter = filterSelect.value;
+
+            deptSelect.innerHTML = "";
+            filterSelect.innerHTML = "";
+
+            var all = document.createElement("option");
+            all.value = "";
+            all.textContent = "All Departments";
+            filterSelect.appendChild(all);
+
+            depts.forEach(function (name) {
+                var o1 = document.createElement("option");
+                o1.value = name;
+                o1.textContent = name;
+                deptSelect.appendChild(o1);
+
+                var o2 = document.createElement("option");
+                o2.value = name;
+                o2.textContent = name;
+                filterSelect.appendChild(o2);
+            });
+
+            if (keepDept) deptSelect.value = keepDept;
+            if (keepFilter) filterSelect.value = keepFilter;
+        }
+
+        function nextEmployeeCode() {
+            var max = 0;
+            getEmployees().forEach(function (e) {
+                var n = parseInt(String(e.empCode || "").replace("EMP-", ""), 10);
+                if (!isNaN(n) && n > max) max = n;
+            });
+            return "EMP-" + String(max + 1).padStart(3, "0");
+        }
+
+        function trialEndFor(startText) {
+            return formatDate(addDays(parseDate(startText), getTrialDays() - 1));
+        }
+
+        function validateForm() {
+            var name = field("fullName").value.trim();
+            var phone = field("phone").value.trim();
+            var email = field("email").value.trim();
+            var role = field("role").value.trim();
+            var start = field("contractStart").value;
+            var end = field("contractEnd").value;
+
+            if (name === "" || phone === "" || email === "" || role === "" || start === "" || end === "") {
+                return "Please fill all fields marked with *.";
+            }
+            if (!/^\+?[0-9\s-]{10,15}$/.test(phone)) {
+                return "Phone number is not valid. Use 10 to 15 digits (spaces, - and + are allowed).";
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                return "Email address is not valid.";
+            }
+            if (end <= start) {
+                return "Contract end date must be after " + formatDisplay(parseDate(start)) +
+                       ". Choose " + formatDisplay(addDays(parseDate(start), 1)) + " or a later date.";
+            }
+            if (!editingId && field("hasTrial").checked && trialEndFor(start) > end) {
+                return "The contract is shorter than the " + getTrialDays() + " day trial. " +
+                       "Choose " + formatDisplay(addDays(parseDate(start), getTrialDays())) + " or a later end date, or remove the trial.";
+            }
+
+            // Duplicate check: same email or phone, or same name in the same department
+            var dup = getEmployees().find(function (x) {
+                if (x.id === editingId) return false;
+                var sameEmail = x.email && x.email.toLowerCase() === email.toLowerCase();
+                var samePhone = x.phone && x.phone.replace(/[\s-]/g, "") === phone.replace(/[\s-]/g, "");
+                var sameName = x.fullName.toLowerCase() === name.toLowerCase() && x.department === field("department").value;
+                return sameEmail || samePhone || sameName;
+            });
+            if (dup) {
+                return "This employee already exists: " + dup.fullName + " (" + (dup.empCode || "") + "). " +
+                       "Same name, phone or email cannot be added twice.";
+            }
+            return "";
+        }
+
+        function resetForm() {
+            field("fullName").value = "";
+            field("phone").value = "";
+            field("email").value = "";
+            field("role").value = "";
+            field("status").value = "Professional";
+            field("contractStart").value = "";
+            field("contractEnd").value = "";
+            field("skills").value = "";
+            field("projects").value = "";
+            field("hasTrial").checked = false;
+            el("trialRow").style.display = "";
+            if (field("department").options.length > 0) field("department").selectedIndex = 0;
+
+            editingId = null;
+            field("formTitle").textContent = "Add New Employee";
+            field("saveBtn").textContent = "Add Employee";
+            field("cancelBtn").style.display = "none";
+            updateEndMin();
+        }
+
+        function saveEmployee() {
+            var error = validateForm();
+            if (error !== "") {
+                showMessage(error, "error");
+                return;
+            }
+
+            var data = {
+                fullName: field("fullName").value.trim(),
+                phone: field("phone").value.trim(),
+                email: field("email").value.trim(),
+                department: field("department").value,
+                role: field("role").value.trim(),
+                status: field("status").value,
+                contractStart: field("contractStart").value,
+                contractEnd: field("contractEnd").value,
+                skills: field("skills").value.trim(),
+                projects: field("projects").value.trim()
+            };
+
+            if (editingId) {
+                // A trial that is still waiting for a decision follows the contract start date
+                var old = getItemById(KEYS.employees, editingId);
+                if (old && old.trialStart && (old.trialStatus || "Pending") === "Pending") {
+                    data.trialStart = data.contractStart;
+                    data.trialEnd = trialEndFor(data.contractStart);
+                }
+                updateItem(KEYS.employees, editingId, data);
+                showMessage("Employee updated successfully.", "success");
+            } else {
+                data.empCode = nextEmployeeCode();
+                data.employmentStatus = "Active";
+                data.renewals = [];
+                data.leaves = [];
+                if (field("hasTrial").checked) {
+                    data.trialStart = data.contractStart;
+                    data.trialEnd = trialEndFor(data.contractStart);
+                    data.trialStatus = "Pending";
+                }
+                addItem(KEYS.employees, data);
+                showMessage(field("hasTrial").checked
+                    ? "Employee added. The " + getTrialDays() + " day trial has started. Approve or reject it when it ends."
+                    : "Employee added successfully.", "success");
+            }
+
+            resetForm();
+            renderTable();
+        }
+
+        function editEmployee(id) {
+            var e = getItemById(KEYS.employees, id);
+            if (!e) return;
+
+            closePanel();
+            fillDepartmentDropdowns();
+            field("fullName").value = e.fullName;
+            field("phone").value = e.phone;
+            field("email").value = e.email;
+            field("department").value = e.department;
+            field("role").value = e.role;
+            field("status").value = e.status;
+            field("contractStart").value = e.contractStart;
+            field("contractEnd").value = e.contractEnd;
+            field("skills").value = e.skills || "";
+            field("projects").value = e.projects || "";
+            el("trialRow").style.display = "none";
+
+            editingId = id;
+            field("formTitle").textContent = "Edit Employee (" + (e.empCode || "") + ")";
+            field("saveBtn").textContent = "Update Employee";
+            field("cancelBtn").style.display = "inline-block";
+            updateEndMin();
+            window.scrollTo(0, 0);
+        }
+
+        function removeEmployee(id) {
+            var e = getItemById(KEYS.employees, id);
+            if (!e) return;
+            if (!confirm("Delete " + e.fullName + " completely? This removes the record and cannot be undone.\n\nTip: for an employee who has left, keep the record (use Resign or Left Suddenly).")) return;
+
+            deleteItem(KEYS.employees, id);
+            if (editingId === id) resetForm();
+            closePanel();
+            showMessage("Employee deleted.", "success");
+            renderTable();
+        }
+
+        // ================= Action panel =================
+
+        function closePanel() {
+            el("panel").style.display = "none";
+            el("panelBody").innerHTML = "";
+            el("panelButtons").innerHTML = "";
+        }
+
+        function openPanel(title) {
+            el("panelTitle").textContent = title;
+            el("panelBody").innerHTML = "";
+            el("panelButtons").innerHTML = "";
+            el("panel").style.display = "block";
+            window.scrollTo(0, 0);
+        }
+
+        function makeInput(type, value) {
+            var i = document.createElement("input");
+            i.type = type;
+            i.autocomplete = "off";
+            if (value !== undefined) i.value = value;
+            return i;
+        }
+
+        function makeSelect(options, value) {
+            var s = document.createElement("select");
+            options.forEach(function (o) {
+                var opt = document.createElement("option");
+                opt.value = o;
+                opt.textContent = o;
+                s.appendChild(opt);
+            });
+            if (value) s.value = value;
+            return s;
+        }
+
+        function makeGroup(labelText, control, hintText) {
+            var g = document.createElement("div");
+            g.className = "form-group";
+            var l = document.createElement("label");
+            l.textContent = labelText;
+            g.appendChild(l);
+            g.appendChild(control);
+            if (hintText) {
+                var h = document.createElement("span");
+                h.className = "hint";
+                h.textContent = hintText;
+                g.appendChild(h);
+            }
+            return g;
+        }
+
+        function addPanelButtons(saveText, onSave) {
+            var box = el("panelButtons");
+            if (saveText) {
+                var save = document.createElement("button");
+                save.type = "button";
+                save.className = "btn";
+                save.textContent = saveText;
+                save.addEventListener("click", onSave);
+                box.appendChild(save);
+            }
+            var close = document.createElement("button");
+            close.type = "button";
+            close.className = "btn btn-secondary";
+            close.textContent = saveText ? "Cancel" : "Close";
+            close.addEventListener("click", closePanel);
+            box.appendChild(close);
+        }
+
+        function panelText(text) {
+            var p = document.createElement("p");
+            p.className = "panel-text";
+            p.textContent = text;
+            el("panelBody").appendChild(p);
+        }
+
+        // ----- Renew contract -----
+        function openRenew(id) {
+            var e = getItemById(KEYS.employees, id);
+            if (!e) return;
+
+            openPanel("Renew contract: " + e.fullName);
+            panelText("Current contract end: " + formatDisplay(parseDate(e.contractEnd)) +
+                      ".  Renewed before: " + (e.renewals || []).length + " time(s).");
+
+            var grid = document.createElement("div");
+            grid.className = "form-grid";
+            var newEnd = makeInput("date");
+            newEnd.min = formatDate(addDays(parseDate(e.contractEnd), 1));
+            var reason = makeInput("text");
+            grid.appendChild(makeGroup("New contract end date *", newEnd, "Must be after the current end date."));
+            grid.appendChild(makeGroup("Reason / details (optional)", reason));
+            el("panelBody").appendChild(grid);
+
+            addPanelButtons("Save Renewal", function () {
+                if (newEnd.value === "") {
+                    showMessage("Please choose the new contract end date.", "error");
+                    return;
+                }
+                if (newEnd.value <= e.contractEnd) {
+                    showMessage("The new end date must be after " + formatDisplay(parseDate(e.contractEnd)) +
+                                ". Choose " + formatDisplay(addDays(parseDate(e.contractEnd), 1)) + " or a later date.", "error");
+                    return;
+                }
+
+                var renewals = (e.renewals || []).concat([{
+                    previousEnd: e.contractEnd,
+                    newEnd: newEnd.value,
+                    reason: reason.value.trim(),
+                    renewedOn: formatDate(today())
+                }]);
+
+                updateItem(KEYS.employees, id, { contractEnd: newEnd.value, renewals: renewals });
+                closePanel();
+                showMessage(e.fullName + "'s contract is renewed until " +
+                            formatDisplay(parseDate(newEnd.value)) + ". Alerts are updated.", "success");
+                renderTable();
+            });
+        }
+
+        // ----- Resign or Left Suddenly -----
+        function openExit(id, kind) {
+            var e = getItemById(KEYS.employees, id);
+            if (!e) return;
+
+            var resign = (kind === "Resigned");
+            openPanel((resign ? "Resignation: " : "Left suddenly: ") + e.fullName);
+            panelText(resign
+                ? "The employee gives notice. The last working day is the resignation date plus " +
+                  getNoticeDays() + " days of notice (never later than the contract end)."
+                : "The employee left without notice. The alert turns red at once and the record moves to Former Employees.");
+
+            var grid = document.createElement("div");
+            grid.className = "form-grid";
+            var dateInput = makeInput("date", formatDate(today()));
+            dateInput.min = e.contractStart;
+            dateInput.max = formatDate(today());
+            var reason = makeInput("text");
+            var handover = makeSelect(["Pending", "Partial", "Done"], "Pending");
+
+            grid.appendChild(makeGroup(resign ? "Resignation date *" : "Date the employee left *", dateInput));
+            grid.appendChild(makeGroup(resign ? "Reason (optional)" : "Reason *", reason));
+            grid.appendChild(makeGroup("Handover of work and projects", handover, "Pending, Partial or Done."));
+            el("panelBody").appendChild(grid);
+
+            var preview = document.createElement("p");
+            preview.className = "hint";
+            el("panelBody").appendChild(preview);
+
+            function updatePreview() {
+                if (!resign || dateInput.value === "") { preview.textContent = ""; return; }
+                var last = addDays(parseDate(dateInput.value), getNoticeDays());
+                var end = parseDate(e.contractEnd);
+                if (last > end) last = end;
+                preview.textContent = "Last working day will be " + formatDisplay(last) + ".";
+            }
+            dateInput.addEventListener("input", updatePreview);
+            updatePreview();
+
+            addPanelButtons(resign ? "Save Resignation" : "Save Left Suddenly", function () {
+                var dateValue = dateInput.value;
+                if (dateValue === "") {
+                    showMessage("Please choose the date.", "error");
+                    return;
+                }
+                if (dateValue > formatDate(today())) {
+                    showMessage("The date cannot be in the future. Choose " + formatDisplay(today()) + " or an earlier date.", "error");
+                    return;
+                }
+                if (dateValue < e.contractStart) {
+                    showMessage("The date cannot be before the contract start date. Choose " +
+                                formatDisplay(parseDate(e.contractStart)) + " or a later date.", "error");
+                    return;
+                }
+                if (!resign && reason.value.trim() === "") {
+                    showMessage("Please write the reason. It is kept in the record.", "error");
+                    return;
+                }
+
+                updateItem(KEYS.employees, id, {
+                    employmentStatus: kind,
+                    exitDate: dateValue,
+                    exitReason: reason.value.trim(),
+                    handover: handover.value
+                });
+                closePanel();
+
+                if (resign) {
+                    showMessage(e.fullName + " resigned. Notice period is running. Check the Training page for the replacement.", "success");
+                } else {
+                    showMessage(e.fullName + " is marked as left suddenly. Please start or speed up the replacement training on the Training page.", "success");
+                }
+                renderTable();
+            });
+        }
+
+        // ----- Reinstate (undo a resignation, sudden leaving or rejected trial) -----
+        function reinstate(id) {
+            var e = getItemById(KEYS.employees, id);
+            if (!e) return;
+            if (!confirm("Mark " + e.fullName + " as Active again? The leaving details will be cleared.")) return;
+
+            var patch = { employmentStatus: "Active", exitDate: "", exitReason: "", handover: "" };
+            if (e.employmentStatus === "Trial Rejected") {
+                patch.trialStatus = "Pending";
+                patch.trialDecidedOn = "";
+            }
+            updateItem(KEYS.employees, id, patch);
+            closePanel();
+            showMessage(e.fullName + " is Active again.", "success");
+            renderTable();
+        }
+
+        // ----- Leave -----
+        function openLeave(id) {
+            var e = getItemById(KEYS.employees, id);
+            if (!e) return;
+
+            var lc = getLifecycle(e, getList(KEYS.training));
+            var minDate = e.contractStart;
+            var maxDate = formatDate(lc.lastWorkingDay);
+            var startDefault = formatDate(today()) < minDate ? minDate : formatDate(today());
+
+            openPanel("Leave: " + e.fullName);
+            var cur = getCurrentLeave(e);
+            panelText(cur
+                ? "On leave today: " + cur.type + " leave until " + formatDisplay(parseDate(cur.to)) + "."
+                : "Record sick leave, casual leave or any short leave here. The contract end date and the alerts do not change.");
+
+            var grid = document.createElement("div");
+            grid.className = "form-grid";
+            var type = makeSelect(["Sick", "Casual", "Emergency", "Other"], "Sick");
+            var from = makeInput("date", startDefault);
+            var to = makeInput("date", startDefault);
+            var reason = makeInput("text");
+            from.min = minDate; from.max = maxDate;
+            to.min = minDate; to.max = maxDate;
+
+            grid.appendChild(makeGroup("Leave type *", type));
+            grid.appendChild(makeGroup("From *", from, "Within the contract: " + formatDisplay(parseDate(minDate)) + " to " + formatDisplay(lc.lastWorkingDay) + "."));
+            grid.appendChild(makeGroup("To *", to));
+            grid.appendChild(makeGroup("Reason (optional)", reason));
+            el("panelBody").appendChild(grid);
+
+            var preview = document.createElement("p");
+            preview.className = "hint";
+            el("panelBody").appendChild(preview);
+
+            function updatePreview() {
+                if (from.value === "" || to.value === "" || to.value < from.value) { preview.textContent = ""; return; }
+                var n = daysBetween(parseDate(from.value), parseDate(to.value)) + 1;
+                preview.textContent = "This leave is " + n + " day" + (n === 1 ? "" : "s") + ".";
+            }
+            from.addEventListener("input", function () {
+                if (to.value < from.value) to.value = from.value;
+                to.min = from.value < minDate ? minDate : from.value;
+                updatePreview();
+            });
+            to.addEventListener("input", updatePreview);
+            updatePreview();
+
+            // Leave history with a Remove button
+            var history = getLeaves(e).slice().sort(function (a, b) { return a.from < b.from ? 1 : -1; });
+            if (history.length > 0) {
+                var h = document.createElement("h4");
+                h.className = "sub-title";
+                h.textContent = "Leave history (" + history.length + ")";
+                el("panelBody").appendChild(h);
+
+                var table = document.createElement("table");
+                table.className = "info-table";
+                history.forEach(function (l) {
+                    var tr = document.createElement("tr");
+                    var a = document.createElement("td");
+                    a.textContent = l.type + " leave";
+                    var b = document.createElement("td");
+                    b.textContent = formatDisplay(parseDate(l.from)) +
+                        (l.to !== l.from ? " to " + formatDisplay(parseDate(l.to)) : "") +
+                        " (" + leaveDays(l) + " day" + (leaveDays(l) === 1 ? "" : "s") + ")" +
+                        (l.reason ? ", " + l.reason : "");
+                    var c = document.createElement("td");
+                    var rm = document.createElement("button");
+                    rm.type = "button";
+                    rm.className = "btn btn-small btn-danger";
+                    rm.textContent = "Remove";
+                    rm.addEventListener("click", function () {
+                        if (!confirm("Remove this leave record?")) return;
+                        var rest = getLeaves(getItemById(KEYS.employees, id)).filter(function (x) { return x.id !== l.id; });
+                        updateItem(KEYS.employees, id, { leaves: rest });
+                        renderTable();
+                        openLeave(id);
+                        showMessage("Leave record removed.", "success");
+                    });
+                    c.appendChild(rm);
+                    tr.appendChild(a);
+                    tr.appendChild(b);
+                    tr.appendChild(c);
+                    table.appendChild(tr);
+                });
+                el("panelBody").appendChild(table);
+            }
+
+            addPanelButtons("Save Leave", function () {
+                if (from.value === "" || to.value === "") {
+                    showMessage("Please choose the from and to dates.", "error");
+                    return;
+                }
+                if (to.value < from.value) {
+                    showMessage("The 'To' date must be " + formatDisplay(parseDate(from.value)) + " or later.", "error");
+                    return;
+                }
+                if (from.value < minDate || to.value > maxDate) {
+                    showMessage("The leave must be within the contract: " + formatDisplay(parseDate(minDate)) +
+                                " to " + formatDisplay(lc.lastWorkingDay) + ".", "error");
+                    return;
+                }
+
+                var clash = getLeaves(e).find(function (l) {
+                    return from.value <= l.to && to.value >= l.from;
+                });
+                if (clash) {
+                    showMessage("This overlaps another leave (" + clash.type + ", " + formatDisplay(parseDate(clash.from)) +
+                                " to " + formatDisplay(parseDate(clash.to)) + "). Remove it first or choose other dates.", "error");
+                    return;
+                }
+
+                var n = daysBetween(parseDate(from.value), parseDate(to.value)) + 1;
+                if (n > 7 && !confirm("This leave is " + n + " days. Save it anyway?")) return;
+
+                var leaves = getLeaves(e).concat([{
+                    id: generateId(),
+                    type: type.value,
+                    from: from.value,
+                    to: to.value,
+                    reason: reason.value.trim(),
+                    addedOn: formatDate(today())
+                }]);
+                updateItem(KEYS.employees, id, { leaves: leaves });
+                closePanel();
+                showMessage(type.value + " leave saved for " + e.fullName + " (" + n + " day" + (n === 1 ? "" : "s") + ").", "success");
+                renderTable();
+            });
+        }
+
+        // ----- Trial: approve or reject -----
+        function openTrialDecision(id, decision) {
+            var e = getItemById(KEYS.employees, id);
+            if (!e) return;
+            var t = getTrialInfo(e);
+            if (!t) return;
+
+            var approve = (decision === "Approve");
+            openPanel((approve ? "Approve trial: " : "Reject trial: ") + e.fullName);
+            panelText("Trial: " + formatDisplay(t.start) + " to " + formatDisplay(t.end) + ". " +
+                (approve
+                    ? "After approval the employee continues as a normal employee."
+                    : "After rejection the employee moves to Former Employees and a replacement is needed."));
+
+            var grid = document.createElement("div");
+            grid.className = "form-grid";
+            var dateInput = makeInput("date", formatDate(today()));
+            dateInput.min = e.trialStart;
+            dateInput.max = formatDate(today());
+            var note = makeInput("text");
+            grid.appendChild(makeGroup(approve ? "Approval date *" : "Last day of the employee *", dateInput));
+            grid.appendChild(makeGroup(approve ? "Note (optional)" : "Reason *", note));
+            el("panelBody").appendChild(grid);
+
+            addPanelButtons(approve ? "Approve Trial" : "Reject Trial", function () {
+                if (dateInput.value === "") {
+                    showMessage("Please choose the date.", "error");
+                    return;
+                }
+                if (dateInput.value > formatDate(today())) {
+                    showMessage("The date cannot be in the future. Choose " + formatDisplay(today()) + " or an earlier date.", "error");
+                    return;
+                }
+                if (dateInput.value < e.trialStart) {
+                    showMessage("The date cannot be before the trial start. Choose " +
+                                formatDisplay(t.start) + " or a later date.", "error");
+                    return;
+                }
+                if (!approve && note.value.trim() === "") {
+                    showMessage("Please write the reason. It is kept in the record.", "error");
+                    return;
+                }
+
+                if (approve) {
+                    updateItem(KEYS.employees, id, {
+                        trialStatus: "Approved",
+                        trialDecidedOn: dateInput.value,
+                        trialNote: note.value.trim()
+                    });
+                    closePanel();
+                    showMessage(e.fullName + " passed the trial and is now a confirmed employee.", "success");
+                } else {
+                    updateItem(KEYS.employees, id, {
+                        trialStatus: "Rejected",
+                        trialDecidedOn: dateInput.value,
+                        trialNote: note.value.trim(),
+                        employmentStatus: "Trial Rejected",
+                        exitDate: dateInput.value,
+                        exitReason: note.value.trim(),
+                        handover: ""
+                    });
+                    closePanel();
+                    showMessage(e.fullName + "'s trial was rejected. Please start the replacement on the Training page.", "success");
+                }
+                renderTable();
+            });
+        }
+
+        // ----- Details -----
+        function openDetails(id) {
+            var e = getItemById(KEYS.employees, id);
+            if (!e) return;
+
+            var lc = getLifecycle(e, getList(KEYS.training));
+            openPanel("Details: " + e.fullName + " (" + (e.empCode || "") + ")");
+
+            var rows = [
+                ["Department / Role", e.department + " / " + e.role],
+                ["Type", e.status],
+                ["Phone / Email", e.phone + " / " + e.email],
+                ["Contract start", formatDisplay(parseDate(e.contractStart))],
+                ["Contract end (current)", formatDisplay(parseDate(e.contractEnd))],
+                ["Stage", lc.label]
+            ];
+
+            var tr0 = getTrialInfo(e);
+            if (tr0) {
+                rows.push(["Trial", formatDisplay(tr0.start) + " to " + formatDisplay(tr0.end)]);
+                rows.push(["Trial status", tr0.label]);
+                if (e.trialDecidedOn) rows.push(["Trial decided on", formatDisplay(parseDate(e.trialDecidedOn))]);
+                if (e.trialNote) rows.push(["Trial note", e.trialNote]);
+            }
+
+            var renewals = e.renewals || [];
+            rows.push(["Times renewed", String(renewals.length)]);
+            renewals.forEach(function (r, i) {
+                rows.push(["Renewal " + (i + 1),
+                    formatDisplay(parseDate(r.previousEnd)) + " to " + formatDisplay(parseDate(r.newEnd)) +
+                    (r.reason ? " (" + r.reason + ")" : "") +
+                    ", done on " + formatDisplay(parseDate(r.renewedOn))]);
+            });
+
+            var leaves = getLeaves(e).slice().sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+            var totalLeave = 0;
+            leaves.forEach(function (l) { totalLeave += leaveDays(l); });
+            rows.push(["Leave taken", leaves.length + " time(s), " + totalLeave + " day(s) in total"]);
+            leaves.forEach(function (l, i) {
+                rows.push(["Leave " + (i + 1),
+                    l.type + ": " + formatDisplay(parseDate(l.from)) +
+                    (l.to !== l.from ? " to " + formatDisplay(parseDate(l.to)) : "") +
+                    " (" + leaveDays(l) + " day" + (leaveDays(l) === 1 ? "" : "s") + ")" +
+                    (l.reason ? ", " + l.reason : "")]);
+            });
+
+            if (lc.status === "Resigned" || lc.status === "Left Suddenly" || lc.status === "Trial Rejected") {
+                rows.push([lc.status === "Resigned" ? "Resignation date" : "Date left",
+                           e.exitDate ? formatDisplay(parseDate(e.exitDate)) : "-"]);
+                rows.push(["Last working day", formatDisplay(lc.lastWorkingDay)]);
+                rows.push(["Reason", e.exitReason || "-"]);
+                if (lc.status !== "Trial Rejected") rows.push(["Handover", e.handover || "-"]);
+            } else {
+                rows.push(["Last working day", formatDisplay(lc.lastWorkingDay)]);
+            }
+
+            if (lc.training) {
+                rows.push(["Replacement trainee", lc.training.traineeName]);
+                rows.push(["Trainer", lc.training.trainer || "-"]);
+                rows.push(["Training dates", formatDisplay(parseDate(lc.training.startDate)) + " to " +
+                                             formatDisplay(parseDate(lc.training.endDate))]);
+                rows.push(["Training status", lc.training.status]);
+            } else {
+                rows.push(["Replacement", lc.replacementLabel + " (training should start by " +
+                                          formatDisplay(lc.trainingStart) + ")"]);
+            }
+
+            if (e.skills) rows.push(["Skills", e.skills]);
+            if (e.projects) rows.push(["Projects", e.projects]);
+
+            var table = document.createElement("table");
+            table.className = "info-table";
+            rows.forEach(function (r) {
+                var tr = document.createElement("tr");
+                var a = document.createElement("td");
+                a.textContent = r[0];
+                var b = document.createElement("td");
+                b.textContent = r[1];
+                tr.appendChild(a);
+                tr.appendChild(b);
+                table.appendChild(tr);
+            });
+            el("panelBody").appendChild(table);
+
+            addPanelButtons(null);
+        }
+
+        // ================= Table =================
+
+        function makeCell(text) {
+            var td = document.createElement("td");
+            td.textContent = text;
+            return td;
+        }
+
+        function makeBadge(color, text) {
+            var span = document.createElement("span");
+            span.className = "badge badge-" + color;
+            span.textContent = text;
+            return span;
+        }
+
+        function badgeCell(color, text) {
+            var td = document.createElement("td");
+            td.appendChild(makeBadge(color, text));
+            return td;
+        }
+
+        function actionButton(text, cls, onClick) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn btn-small " + cls;
+            b.textContent = text;
+            b.addEventListener("click", onClick);
+            return b;
+        }
+
+        function renderTable() {
+            var search = field("searchBox").value.trim().toLowerCase();
+            var dept = field("filterDept").value;
+            var view = field("filterView").value;
+            var body = field("employeeBody");
+            var trainingList = getList(KEYS.training);
+
+            var all = getEmployees().map(function (e) {
+                var lc = getLifecycle(e, trainingList);
+                return {
+                    e: e,
+                    lc: lc,
+                    trial: getTrialInfo(e),
+                    leave: lc.isFormer ? null : getCurrentLeave(e)
+                };
+            });
+
+            // Cards
+            var current = 0, attention = 0, onLeave = 0, onTrial = 0, former = 0;
+            all.forEach(function (r) {
+                if (r.lc.isFormer) {
+                    former++;
+                } else {
+                    current++;
+                    if (r.lc.color !== "green" || (r.trial && r.trial.needsApproval)) attention++;
+                    if (r.leave) onLeave++;
+                    if (r.trial && r.trial.state === "Pending") onTrial++;
+                }
+            });
+            el("cardCurrent").textContent = current;
+            el("cardAttention").textContent = attention;
+            el("cardLeave").textContent = onLeave;
+            el("cardTrial").textContent = onTrial;
+            el("cardFormer").textContent = former;
+
+            // Filter
+            var rows = all.filter(function (r) {
+                var matchText = (r.e.fullName + " " + r.e.role).toLowerCase().indexOf(search) !== -1;
+                var matchDept = dept === "" || r.e.department === dept;
+                var matchView;
+                if (view === "all") matchView = true;
+                else if (view === "former") matchView = r.lc.isFormer;
+                else if (view === "onleave") matchView = !r.lc.isFormer && !!r.leave;
+                else if (view === "trial") matchView = !r.lc.isFormer && !!r.trial && r.trial.state === "Pending";
+                else matchView = !r.lc.isFormer;
+                return matchText && matchDept && matchView;
+            });
+
+            body.innerHTML = "";
+
+            if (rows.length === 0) {
+                var tr = document.createElement("tr");
+                var td = document.createElement("td");
+                td.colSpan = 9;
+                td.textContent = "No employees found.";
+                tr.appendChild(td);
+                body.appendChild(tr);
+                return;
+            }
+
+            rows.forEach(function (r) {
+                var e = r.e;
+                var lc = r.lc;
+
+                var tr = document.createElement("tr");
+                tr.appendChild(makeCell(e.empCode || ""));
+                tr.appendChild(makeCell(e.fullName));
+                tr.appendChild(makeCell(e.department));
+                tr.appendChild(makeCell(e.role));
+                tr.appendChild(makeCell(formatDisplay(lc.lastWorkingDay)));
+
+                if (lc.isFormer) {
+                    tr.appendChild(makeCell("-"));
+                } else {
+                    tr.appendChild(badgeCell(lc.color, lc.daysLeft + " days"));
+                }
+
+                // Stage: lifecycle badge, plus trial and leave badges when they apply
+                var stageTd = document.createElement("td");
+                var stack = document.createElement("div");
+                stack.className = "stack";
+                stack.appendChild(makeBadge(lc.color, lc.label));
+                if (!lc.isFormer && r.trial && r.trial.state === "Pending") {
+                    stack.appendChild(makeBadge(r.trial.color, r.trial.label));
+                }
+                if (r.leave) {
+                    stack.appendChild(makeBadge("blue", "On leave: " + r.leave.type + " until " + formatDisplay(parseDate(r.leave.to))));
+                }
+                stageTd.appendChild(stack);
+                tr.appendChild(stageTd);
+
+                tr.appendChild(badgeCell(lc.replacementColor, lc.replacementLabel));
+
+                var actionTd = document.createElement("td");
+                var box = document.createElement("div");
+                box.className = "actions";
+
+                box.appendChild(actionButton("Details", "btn-secondary", function () { openDetails(e.id); }));
+                box.appendChild(actionButton("Edit", "", function () { editEmployee(e.id); }));
+
+                if (!lc.isFormer && r.trial && r.trial.state === "Pending") {
+                    box.appendChild(actionButton("Approve Trial", "", function () { openTrialDecision(e.id, "Approve"); }));
+                    box.appendChild(actionButton("Reject Trial", "btn-danger", function () { openTrialDecision(e.id, "Reject"); }));
+                }
+                if (!lc.isFormer) {
+                    box.appendChild(actionButton("Leave", "", function () { openLeave(e.id); }));
+                }
+                if (lc.status === "Active") {
+                    box.appendChild(actionButton("Renew", "", function () { openRenew(e.id); }));
+                }
+                if (lc.status === "Active" && !lc.isFormer) {
+                    box.appendChild(actionButton("Resign", "btn-warn", function () { openExit(e.id, "Resigned"); }));
+                }
+                if ((lc.status === "Active" || lc.status === "Resigned") && !lc.isFormer) {
+                    box.appendChild(actionButton("Left Suddenly", "btn-danger", function () { openExit(e.id, "Left Suddenly"); }));
+                }
+                if (lc.status === "Resigned" || lc.status === "Left Suddenly" || lc.status === "Trial Rejected") {
+                    box.appendChild(actionButton("Reinstate", "btn-secondary", function () { reinstate(e.id); }));
+                }
+                box.appendChild(actionButton("Delete", "btn-secondary", function () { removeEmployee(e.id); }));
+
+                actionTd.appendChild(box);
+                tr.appendChild(actionTd);
+                body.appendChild(tr);
+            });
+        }
+
+        // Contract end date picker: dates up to the start date are disabled
+        function updateEndMin() {
+            var s = field("contractStart").value;
+            field("contractEnd").min = s ? formatDate(addDays(parseDate(s), 1)) : "";
+        }
+
+        // ----- Connect buttons first -----
+        field("saveBtn").addEventListener("click", saveEmployee);
+        field("contractStart").addEventListener("input", updateEndMin);
+        field("contractStart").addEventListener("change", updateEndMin);
+        field("contractEnd").addEventListener("focus", updateEndMin);
+        field("cancelBtn").addEventListener("click", function () {
+            resetForm();
+            showMessage("Edit cancelled.", "success");
+        });
+        field("searchBox").addEventListener("input", renderTable);
+        field("filterDept").addEventListener("change", renderTable);
+        field("filterView").addEventListener("change", renderTable);
+
+        // ----- Start -----
+        el("trialHint").textContent = "The first " + getTrialDays() +
+            " days after the contract start date are a trial. HR must approve or reject the employee when the trial ends.";
+        fillDepartmentDropdowns();
+        renderTable();
+    </script>
+
+</body>
+</html>
