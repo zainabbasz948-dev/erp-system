@@ -1,0 +1,297 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Requirements</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/auth.js"></script>
+    <style>
+        .message { display: none; padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; }
+        .message.success { display: block; background: #e3f5ea; color: #1d6b3c; border: 1px solid #2e9e5b; }
+        .message.error { display: block; background: #fdeaea; color: #a12b2b; border: 1px solid #d64545; }
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+        .actions { display: flex; gap: 6px; }
+        .section-title { color: var(--main); margin: 25px 0 10px; }
+        .hint { font-size: 12px; color: #5b6b80; margin-top: 3px; }
+        .note { font-size: 13px; color: #5b6b80; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">Employee Forecasting System</div>
+        <ul>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="employees.html">Employees</a></li>
+            <li><a href="training.html">Training</a></li>
+            <li><a href="requirements.html" class="active">Requirements</a></li>
+            <li><a href="notice.html">Notices</a></li>
+            <li><a href="reports.html">Reports</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="index.html">Logout</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1 class="page-title">Staff Requirements</h1>
+
+        <div id="message" class="message"></div>
+
+        <div class="cards">
+            <div class="card"><h3>Total Required</h3><div class="number" id="sumRequired">0</div></div>
+            <div class="card"><h3>Total Current</h3><div class="number" id="sumCurrent">0</div></div>
+            <div class="card"><h3>Total Shortage</h3><div class="number" id="sumShortage">0</div></div>
+        </div>
+
+        <div class="form-box">
+            <h3 style="margin-bottom: 12px;">Add or Update a Requirement</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="department">Department / Work Area *</label>
+                    <select id="department"></select>
+                    <span class="hint">Choosing a department that is already in the table will update it.</span>
+                </div>
+                <div class="form-group">
+                    <label for="required">Required Staff *</label>
+                    <input type="number" id="required" min="0" max="1000">
+                    <span class="hint">How many people this department needs.</span>
+                </div>
+                <div class="form-group">
+                    <label for="current">Current Staff *</label>
+                    <input type="number" id="current" min="0" max="1000">
+                    <span class="hint">How many people it has right now.</span>
+                </div>
+            </div>
+            <div class="btn-row">
+                <button type="button" class="btn" id="saveBtn">Save Requirement</button>
+            </div>
+        </div>
+
+        <h2 class="section-title">Requirement Table</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Required</th>
+                        <th>Current</th>
+                        <th>Shortage</th>
+                        <th>Active Employees on Record</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="reqBody"></tbody>
+            </table>
+        </div>
+        <p class="note">"Active Employees on Record" counts the employees added on the Employees page whose contract has not ended. Use it to check your Current Staff number.</p>
+    </div>
+
+    <footer class="footer">
+        &copy; 2026 Employee Forecasting System
+    </footer>
+
+    <script src="js/storage.js"></script>
+    <script src="js/forecast.js"></script>
+    <script>
+        // Show any error on the page itself
+        window.onerror = function (msg, src, line) {
+            var box = document.getElementById("message");
+            box.textContent = "Error: " + msg + " (line " + line + ")";
+            box.className = "message error";
+        };
+
+        function el(id) {
+            return document.getElementById(id);
+        }
+
+        function showMessage(text, type) {
+            var box = el("message");
+            box.textContent = text;
+            box.className = "message " + type;
+        }
+
+        function getList(key) {
+            var list = getData(key);
+            return Array.isArray(list) ? list : [];
+        }
+
+        function readNumber(id) {
+            var value = el(id).value.trim();
+            return value === "" ? NaN : Number(value);
+        }
+
+        // ----- Department dropdown (from Settings) -----
+        function fillDepartments() {
+            var select = el("department");
+            var keep = select.value;
+            select.innerHTML = "";
+
+            var depts = getDepartments();
+            if (!Array.isArray(depts) || depts.length === 0) {
+                depts = DEFAULT_SETTINGS.departments;
+            }
+
+            depts.forEach(function (name) {
+                var o = document.createElement("option");
+                o.value = name;
+                o.textContent = name;
+                select.appendChild(o);
+            });
+
+            if (keep) select.value = keep;
+        }
+
+        // ----- Count active employees in a department -----
+        function activeEmployees(department) {
+            return getList(KEYS.employees).filter(function (e) {
+                return e.department === department &&
+                       daysBetween(today(), parseDate(e.contractEnd)) >= 0;
+            }).length;
+        }
+
+        // ----- Save (add new, or update if the department already exists) -----
+        function saveRequirement() {
+            var dept = el("department").value;
+            var required = readNumber("required");
+            var current = readNumber("current");
+
+            if (dept === "") {
+                showMessage("Please choose a department.", "error");
+                return;
+            }
+            if (!Number.isInteger(required) || required < 0 || required > 1000) {
+                showMessage("Required staff must be a whole number from 0 to 1000.", "error");
+                return;
+            }
+            if (!Number.isInteger(current) || current < 0 || current > 1000) {
+                showMessage("Current staff must be a whole number from 0 to 1000.", "error");
+                return;
+            }
+
+            var existing = getList(KEYS.requirements).find(function (r) {
+                return r.department === dept;
+            });
+
+            if (existing) {
+                updateItem(KEYS.requirements, existing.id, { required: required, current: current });
+                showMessage(dept + " requirement updated.", "success");
+            } else {
+                addItem(KEYS.requirements, { department: dept, required: required, current: current });
+                showMessage(dept + " requirement added.", "success");
+            }
+
+            el("required").value = "";
+            el("current").value = "";
+            renderTable();
+        }
+
+        function editRequirement(id) {
+            var r = getItemById(KEYS.requirements, id);
+            if (!r) return;
+
+            fillDepartments();
+            el("department").value = r.department;
+            el("required").value = r.required;
+            el("current").value = r.current;
+            showMessage("Editing " + r.department + ". Change the numbers and click Save Requirement.", "success");
+            window.scrollTo(0, 0);
+        }
+
+        function removeRequirement(id) {
+            var r = getItemById(KEYS.requirements, id);
+            if (!r) return;
+            if (!confirm("Delete the requirement for " + r.department + "?")) return;
+
+            deleteItem(KEYS.requirements, id);
+            showMessage("Requirement deleted.", "success");
+            renderTable();
+        }
+
+        // ----- Table and totals -----
+        function makeCell(text) {
+            var td = document.createElement("td");
+            td.textContent = text;
+            return td;
+        }
+
+        function renderTable() {
+            var list = getList(KEYS.requirements);
+            var body = el("reqBody");
+            body.innerHTML = "";
+
+            var sumRequired = 0;
+            var sumCurrent = 0;
+            var sumShortage = 0;
+
+            if (list.length === 0) {
+                var tr = document.createElement("tr");
+                var td = document.createElement("td");
+                td.colSpan = 6;
+                td.textContent = "No requirements added yet.";
+                tr.appendChild(td);
+                body.appendChild(tr);
+            }
+
+            list.forEach(function (r) {
+                var required = Number(r.required) || 0;
+                var current = Number(r.current) || 0;
+                var shortage = Math.max(required - current, 0);
+
+                sumRequired += required;
+                sumCurrent += current;
+                sumShortage += shortage;
+
+                var tr = document.createElement("tr");
+                tr.appendChild(makeCell(r.department));
+                tr.appendChild(makeCell(required));
+                tr.appendChild(makeCell(current));
+
+                var shortTd = document.createElement("td");
+                var badge = document.createElement("span");
+                badge.className = "badge " + (shortage > 0 ? "badge-red" : "badge-green");
+                badge.textContent = shortage > 0 ? "Short by " + shortage : "Fully staffed";
+                shortTd.appendChild(badge);
+                tr.appendChild(shortTd);
+
+                tr.appendChild(makeCell(activeEmployees(r.department)));
+
+                var actionTd = document.createElement("td");
+                var box = document.createElement("div");
+                box.className = "actions";
+
+                var editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "btn btn-small";
+                editBtn.textContent = "Edit";
+                editBtn.addEventListener("click", function () { editRequirement(r.id); });
+
+                var delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "btn btn-danger btn-small";
+                delBtn.textContent = "Delete";
+                delBtn.addEventListener("click", function () { removeRequirement(r.id); });
+
+                box.appendChild(editBtn);
+                box.appendChild(delBtn);
+                actionTd.appendChild(box);
+                tr.appendChild(actionTd);
+
+                body.appendChild(tr);
+            });
+
+            el("sumRequired").textContent = sumRequired;
+            el("sumCurrent").textContent = sumCurrent;
+            el("sumShortage").textContent = sumShortage;
+        }
+
+        // ----- Connect buttons first -----
+        el("saveBtn").addEventListener("click", saveRequirement);
+
+        // ----- Start -----
+        fillDepartments();
+        renderTable();
+    </script>
+
+</body>
+</html>
