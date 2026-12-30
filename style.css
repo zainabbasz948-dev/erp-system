@@ -1,0 +1,291 @@
+/* ===== Colors and basic settings ===== */
+:root {
+  --main: #112d4e;
+  --main-dark: #0a1d34;
+  --accent: #3f72af;
+  --accent-dark: #2d5a8e;
+  --soft: #dbe2ef;
+  --bg: #f9f7f7;
+  --card: #ffffff;
+  --text: #1f2d3d;
+  --border: #dbe2ef;
+
+  --green: #2e9e5b;
+  --yellow: #f0b429;
+  --red: #d64545;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* ===== Navbar ===== */
+.navbar {
+  background: linear-gradient(90deg, var(--main-dark), var(--main));
+  color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  box-shadow: 0 3px 10px rgba(17, 45, 78, 0.3);
+}
+
+.navbar .logo {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.navbar ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.navbar a {
+  color: #fff;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.navbar a:hover {
+  background: rgba(219, 226, 239, 0.2);
+}
+
+.navbar a.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ===== Page container ===== */
+.container {
+  max-width: 1100px;
+  margin: 20px auto;
+  padding: 0 15px;
+}
+
+.page-title {
+  margin-bottom: 15px;
+  color: var(--main);
+  border-left: 5px solid var(--accent);
+  padding-left: 12px;
+}
+
+/* ===== Cards ===== */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.card {
+  background: var(--card);
+  border: none;
+  border-top: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 18px;
+  box-shadow: 0 4px 14px rgba(17, 45, 78, 0.1);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(17, 45, 78, 0.2);
+}
+
+.card h3 {
+  font-size: 14px;
+  color: #5b6b80;
+  margin-bottom: 6px;
+}
+
+.card .number {
+  font-size: 28px;
+  font-weight: bold;
+  color: var(--main);
+}
+
+/* ===== Buttons ===== */
+.btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 9px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  transition: background 0.2s;
+}
+
+.btn:hover {
+  background: var(--accent-dark);
+}
+
+.btn-danger {
+  background: var(--red);
+}
+
+.btn-danger:hover {
+  background: #b53030;
+}
+
+.btn-secondary {
+  background: #6b7a90;
+}
+
+.btn-secondary:hover {
+  background: #4f5d71;
+}
+
+.btn-small {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* ===== Forms ===== */
+.form-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 15px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group label {
+  font-size: 14px;
+  margin-bottom: 4px;
+  font-weight: bold;
+  color: var(--main);
+}
+
+input,
+select,
+textarea {
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #fff;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  border-color: var(--accent);
+}
+
+.error-text {
+  color: var(--red);
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+/* ===== Tables ===== */
+.table-wrap {
+  overflow-x: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  background: var(--main);
+  color: #fff;
+}
+
+tr:hover td {
+  background: #eef2f9;
+}
+
+/* ===== Alert colors (forecast) ===== */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.badge-green {
+  background: var(--green);
+}
+
+.badge-yellow {
+  background: var(--yellow);
+  color: #333;
+}
+
+.badge-red {
+  background: var(--red);
+}
+
+/* ===== Footer ===== */
+.footer {
+  text-align: center;
+  padding: 15px;
+  color: #5b6b80;
+  font-size: 13px;
+  margin-top: 30px;
+}
+
+/* ===== Mobile view ===== */
+@media (max-width: 700px) {
+  .navbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .navbar ul {
+    margin-top: 8px;
+  }
+
+  .card .number {
+    font-size: 24px;
+  }
+}
+/* ===== Extra colors for lifecycle ===== */
+.badge-orange { background: #e67e22; }
+.badge-grey { background: #7f8c8d; }
+.btn-warn { background: #e67e22; }
+.btn-warn:hover { background: #c96a12; }
