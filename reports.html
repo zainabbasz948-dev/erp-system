@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/auth.js"></script>
+    <style>
+        .message { display: none; padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; }
+        .message.success { display: block; background: #e3f5ea; color: #1d6b3c; border: 1px solid #2e9e5b; }
+        .message.error { display: block; background: #fdeaea; color: #a12b2b; border: 1px solid #d64545; }
+        .btn-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .section-title { color: var(--main); margin: 28px 0 10px; }
+        .report-head { margin-bottom: 15px; }
+        .report-head p { font-size: 13px; color: #5b6b80; }
+        .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+        @media (max-width: 800px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .card .number { font-size: 32px; }
+        .badge-blue { background: var(--accent); }
+        td .big { font-weight: bold; }
+        td .small { font-size: 12px; color: #5b6b80; display: block; }
+        .stack { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+        .note { font-size: 12px; color: #5b6b80; margin-top: 8px; }
+        .bar-track { background: var(--soft); border-radius: 6px; height: 12px; width: 140px; overflow: hidden; display: inline-block; vertical-align: middle; }
+        .bar-fill { background: var(--accent); height: 100%; }
+        .num { display: inline-block; width: 22px; font-weight: bold; }
+
+        @media print {
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .navbar, .footer, .no-print { display: none !important; }
+            body { background: #fff; }
+            .container { max-width: 100%; margin: 0; padding: 0; }
+            .card { box-shadow: none; transform: none; }
+            .table-wrap { overflow: visible; }
+            .section-title { break-after: avoid; }
+            tr { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">Employee Forecasting System</div>
+        <ul>
+            <li><a href="dashboard.html">Dashboard</a></li>
+            <li><a href="employees.html">Employees</a></li>
+            <li><a href="training.html">Training</a></li>
+            <li><a href="requirements.html">Requirements</a></li>
+            <li><a href="notice.html">Notices</a></li>
+            <li><a href="reports.html" class="active">Reports</a></li>
+            <li><a href="settings.html">Settings</a></li>
+            <li><a href="index.html">Logout</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1 class="page-title no-print">Reports</h1>
+
+        <div id="message" class="message no-print"></div>
+
+        <div class="btn-bar no-print">
+            <button type="button" class="btn" id="printBtn">Print Report</button>
+            <button type="button" class="btn btn-secondary" id="expTracker">Export Contract Tracker (CSV)</button>
+            <button type="button" class="btn btn-secondary" id="expFormer">Export Former Employees (CSV)</button>
+            <button type="button" class="btn btn-secondary" id="expLeave">Export Leave Record (CSV)</button>
+            <button type="button" class="btn btn-secondary" id="expTrials">Export Trials (CSV)</button>
+            <button type="button" class="btn btn-secondary" id="expTraining">Export Training (CSV)</button>
+            <button type="button" class="btn btn-secondary" id="expRequirements">Export Requirements (CSV)</button>
+        </div>
+
+        <div class="report-head">
+            <h2 style="color: var(--main);">Employee Forecasting Report</h2>
+            <p id="generated"></p>
+            <p id="rulesText"></p>
+        </div>
+
+        <div class="cards">
+            <div class="card"><h3>Current Employees</h3><div class="number" id="cCurrent">0</div></div>
+            <div class="card"><h3>Need Attention</h3><div class="number" id="cAttention">0</div></div>
+            <div class="card"><h3>In Notice Period</h3><div class="number" id="cNotice">0</div></div>
+            <div class="card"><h3>Replacements Overdue</h3><div class="number" id="cOverdue">0</div></div>
+            <div class="card"><h3>On Leave Today</h3><div class="number" id="cLeave">0</div></div>
+            <div class="card"><h3>On Trial</h3><div class="number" id="cTrial">0</div></div>
+            <div class="card"><h3>Former Employees</h3><div class="number" id="cFormer">0</div></div>
+            <div class="card"><h3>Total Staff Shortage</h3><div class="number" id="cShortage">0</div></div>
+        </div>
+
+        <h2 class="section-title">1. Contract Tracker (current employees)</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th>Contract Start</th>
+                        <th>Contract End</th>
+                        <th>Alert Starts</th>
+                        <th>Notice Starts</th>
+                        <th>Last Day</th>
+                        <th>Days Left</th>
+                        <th>Status</th>
+                        <th>Replacement</th>
+                    </tr>
+                </thead>
+                <tbody id="trackerBody"></tbody>
+            </table>
+        </div>
+        <p class="note">The CSV export of this table also includes former employees and more columns (renewals, resignation details, trial, leave, trainee and training dates).</p>
+
+        <h2 class="section-title">2. Forecast: next 6 months</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Employees Leaving</th>
+                        <th>Replacement Planned</th>
+                        <th>Still To Hire</th>
+                        <th>Who</th>
+                    </tr>
+                </thead>
+                <tbody id="forecastBody"></tbody>
+            </table>
+        </div>
+
+        <h2 class="section-title">3. Staff Requirements</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Required</th>
+                        <th>Current (automatic)</th>
+                        <th>Shortage</th>
+                    </tr>
+                </thead>
+                <tbody id="reqBody"></tbody>
+            </table>
+        </div>
+
+        <h2 class="section-title" id="formerTitle">4. Former Employees</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th>Role</th>
+                        <th>Left On</th>
+                        <th>How</th>
+                        <th>Reason</th>
+                        <th>Handover</th>
+                        <th>Replacement</th>
+                    </tr>
+                </thead>
+                <tbody id="formerBody"></tbody>
+            </table>
+        </div>
+
+        <h2 class="section-title">5. Training Records</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Trainee</th>
+                        <th>Replacing</th>
+                        <th>Department</th>
+                        <th>Replaced Person's Last Day</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Trainer</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="trainingBody"></tbody>
+            </table>
+        </div>
+
+        <h2 class="section-title" id="leaveTitle">6. Leave Record</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Type</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Days</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="leaveBody"></tbody>
+            </table>
+        </div>
+
+        <h2 class="section-title" id="trialTitle">7. Trial Record</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Trial Start</th>
+                        <th>Trial End</th>
+                        <th>Status</th>
+                        <th>Decided On</th>
+                        <th>Note</th>
+                    </tr>
+                </thead>
+                <tbody id="trialBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer class="footer">
+        &copy; 2026 Employee Forecasting System
+    </footer>
+
+    <script src="js/storage.js"></script>
+    <script src="js/forecast.js"></script>
+    <script>
+        // Show any error on the page itself
+        window.onerror = function (msg, src, line) {
+            var box = document.getElementById("message");
+            box.textContent = "Error: " + msg + " (line " + line + ")";
+            box.className = "message error no-print";
+        };
+
+        function el(id) { return document.getElementById(id); }
+
+        function showMessage(text, type) {
+            var box = el("message");
+            box.textContent = text;
+            box.className = "message " + type + " no-print";
+        }
+
+        function getList(key) {
+            var list = getData(key);
+            return Array.isArray(list) ? list : [];
+        }
+
+        function findEmployee(id) {
+            return getList(KEYS.employees).find(function (e) { return e.id === id; });
+        }
+
+        // ----- Table helpers -----
+        function makeCell(text) {
+            var td = document.createElement("td");
+            td.textContent = text;
+            return td;
+        }
+
+        function makeBadge(color, text) {
+            var span = document.createElement("span");
+            span.className = "badge badge-" + color;
+            span.textContent = text;
+            return span;
+        }
+
+        function badgeCell(color, text) {
+            var td = document.createElement("td");
+            td.appendChild(makeBadge(color, text));
+            return td;
+        }
+
+        function stackCell(badges) {
+            var td = document.createElement("td");
+            var stack = document.createElement("div");
+            stack.className = "stack";
+            badges.forEach(function (b) { stack.appendChild(makeBadge(b[0], b[1])); });
+            td.appendChild(stack);
+            return td;
+        }
+
+        function nameCell(name, small) {
+            var td = document.createElement("td");
+            var b = document.createElement("span");
+            b.className = "big";
+            b.textContent = name;
+            td.appendChild(b);
+            if (small) {
+                var s = document.createElement("span");
+                s.className = "small";
+                s.textContent = small;
+                td.appendChild(s);
+            }
+            return td;
+        }
+
+        function emptyRow(body, cols, text) {
+            var tr = document.createElement("tr");
+            var td = document.createElement("td");
+            td.colSpan = cols;
+            td.textContent = text;
+            tr.appendChild(td);
+            body.appendChild(tr);
+        }
+
+        function shortageOf(r) {
+            return Math.max((Number(r.required) || 0) - (Number(r.current) || 0), 0);
+        }
+
+        function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+
+        // ----- Data -----
+        function buildRows() {
+            var trainingList = getList(KEYS.training);
+            return getList(KEYS.employees).map(function (e) {
+                var lc = getLifecycle(e, trainingList);
+                return {
+                    e: e,
+                    lc: lc,
+                    trial: getTrialInfo(e),
+                    leave: lc.isFormer ? null : getCurrentLeave(e)
+                };
+            });
+        }
+
+        function currentRows(rows) {
+            return rows.filter(function (r) { return !r.lc.isFormer; })
+                .sort(function (a, b) { return a.lc.lastWorkingDay - b.lc.lastWorkingDay; });
+        }
+
+        function formerRows(rows) {
+            return rows.filter(function (r) { return r.lc.isFormer; })
+                .sort(function (a, b) { return b.lc.lastWorkingDay - a.lc.lastWorkingDay; });
+        }
+
+        function noticeStarts(lc) { return addDays(lc.lastWorkingDay, -getNoticeDays()); }
+
+        // Every leave of every employee, newest first
+        function leaveRows(rows) {
+            var list = [];
+            rows.forEach(function (r) {
+                getLeaves(r.e).forEach(function (l) {
+                    list.push({ r: r, l: l });
+                });
+            });
+            return list.sort(function (a, b) { return a.l.from < b.l.from ? 1 : -1; });
+        }
+
+        function leaveState(l) {
+            var t = today();
+            if (parseDate(l.from) > t) return { label: "Upcoming", color: "grey" };
+            if (parseDate(l.to) >= t) return { label: "On leave today", color: "blue" };
+            return { label: "Taken", color: "grey" };
+        }
+
+        function leaveTotals(e) {
+            var days = 0;
+            getLeaves(e).forEach(function (l) { days += leaveDays(l); });
+            return { times: getLeaves(e).length, days: days };
+        }
+
+        // Every employee who had a trial, newest first
+        function trialRows(rows) {
+            return rows.filter(function (r) { return !!r.trial; })
+                .sort(function (a, b) { return a.trial.start < b.trial.start ? 1 : -1; });
+        }
+
+        // ----- Page: cards -----
+        function renderCards(current, former, reqs) {
+            var shortage = 0;
+            reqs.forEach(function (r) { shortage += shortageOf(r); });
+
+            el("cCurrent").textContent = current.length;
+            el("cAttention").textContent = current.filter(function (r) {
+                return r.lc.color !== "green" || (r.trial && r.trial.needsApproval);
+            }).length;
+            el("cNotice").textContent = current.filter(function (r) { return r.lc.color === "orange"; }).length;
+            el("cOverdue").textContent = current.filter(function (r) { return r.lc.replacementLabel === "Overdue: hire now"; }).length;
+            el("cLeave").textContent = current.filter(function (r) { return !!r.leave; }).length;
+            el("cTrial").textContent = current.filter(function (r) { return r.trial && r.trial.state === "Pending"; }).length;
+            el("cFormer").textContent = former.length;
+            el("cShortage").textContent = shortage;
+        }
+
+        // ----- Page: contract tracker -----
+        function renderTracker(current) {
+            var body = el("trackerBody");
+            body.innerHTML = "";
+
+            if (current.length === 0) {
+                emptyRow(body, 10, "No current employees.");
+                return;
+            }
+
+            current.forEach(function (r) {
+                var e = r.e, lc = r.lc;
+                var renewed = (e.renewals || []).length;
+
+                var tr = document.createElement("tr");
+                tr.appendChild(nameCell(e.fullName, e.role + (renewed > 0 ? " | renewed " + renewed + "x" : "")));
+                tr.appendChild(makeCell(e.department));
+                tr.appendChild(makeCell(formatDisplay(parseDate(e.contractStart))));
+                tr.appendChild(makeCell(formatDisplay(lc.contractEnd)));
+                tr.appendChild(makeCell(formatDisplay(lc.alertStart)));
+                tr.appendChild(makeCell(formatDisplay(noticeStarts(lc))));
+                tr.appendChild(makeCell(formatDisplay(lc.lastWorkingDay)));
+                tr.appendChild(badgeCell(lc.color, lc.daysLeft + " days"));
+
+                var badges = [[lc.color, lc.label]];
+                if (r.trial && r.trial.state === "Pending") badges.push([r.trial.color, r.trial.label]);
+                if (r.leave) badges.push(["blue", "On leave: " + r.leave.type + " until " + formatDisplay(parseDate(r.leave.to))]);
+                tr.appendChild(stackCell(badges));
+
+                var repText = lc.training
+                    ? lc.replacementLabel + ": " + lc.training.traineeName
+                    : lc.replacementLabel;
+                tr.appendChild(badgeCell(lc.replacementColor, repText));
+                body.appendChild(tr);
+            });
+        }
+
+        // ----- Page: forecast for the next 6 months -----
+        var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+        function buildForecast(current) {
+            var t = today();
+            var result = [];
+            for (var i = 0; i < 6; i++) {
+                var monthStart = new Date(t.getFullYear(), t.getMonth() + i, 1);
+                var monthEnd = new Date(t.getFullYear(), t.getMonth() + i + 1, 0);
+                var from = i === 0 ? t : monthStart;
+
+                var leaving = current.filter(function (r) {
+                    return r.lc.lastWorkingDay >= from && r.lc.lastWorkingDay <= monthEnd;
+                });
+                var planned = leaving.filter(function (r) { return r.lc.training; }).length;
+
+                result.push({
+                    label: MONTHS[monthStart.getMonth()] + " " + monthStart.getFullYear(),
+                    count: leaving.length,
+                    planned: planned,
+                    toHire: leaving.length - planned,
+                    names: leaving.map(function (r) { return r.e.fullName + " (" + r.e.department + ")"; }).join(", ")
+                });
+            }
+            return result;
+        }
+
+        function renderForecast(current) {
+            var body = el("forecastBody");
+            body.innerHTML = "";
+            var data = buildForecast(current);
+
+            var max = 1;
+            data.forEach(function (m) { if (m.count > max) max = m.count; });
+
+            data.forEach(function (m) {
+                var tr = document.createElement("tr");
+                tr.appendChild(makeCell(m.label));
+
+                var leaveTd = document.createElement("td");
+                var num = document.createElement("span");
+                num.className = "num";
+                num.textContent = m.count;
+                var track = document.createElement("span");
+                track.className = "bar-track";
+                var fill = document.createElement("span");
+                fill.className = "bar-fill";
+                fill.style.display = "block";
+                fill.style.width = (m.count / max * 100) + "%";
+                track.appendChild(fill);
+                leaveTd.appendChild(num);
+                leaveTd.appendChild(track);
+                tr.appendChild(leaveTd);
+
+                tr.appendChild(makeCell(m.planned));
+                tr.appendChild(badgeCell(m.toHire > 0 ? "red" : "green", m.toHire > 0 ? m.toHire + " to hire" : "None"));
+                tr.appendChild(makeCell(m.names || "-"));
+                body.appendChild(tr);
+            });
+        }
+
+        // ----- Page: requirements -----
+        function renderRequirements(reqs) {
+            var body = el("reqBody");
+            body.innerHTML = "";
+
+            if (reqs.length === 0) {
+                emptyRow(body, 4, "No requirements added.");
+                return;
+            }
+
+            reqs.forEach(function (r) {
+                var shortage = shortageOf(r);
+                var tr = document.createElement("tr");
+                tr.appendChild(makeCell(r.department));
+                tr.appendChild(makeCell(r.required));
+                tr.appendChild(makeCell(r.current));
+                tr.appendChild(badgeCell(shortage > 0 ? "red" : "green",
+                                         shortage > 0 ? "Short by " + shortage : "Fully staffed"));
+                body.appendChild(tr);
+            });
+        }
+
+        // ----- Page: former employees -----
+        function reasonText(r) {
+            return r.e.exitReason || (r.lc.label === "Contract completed" ? "Contract ended" : "-");
+        }
+
+        function renderFormer(former) {
+            var body = el("formerBody");
+            body.innerHTML = "";
+            el("formerTitle").textContent = "4. Former Employees (" + former.length + ")";
+
+            if (former.length === 0) {
+                emptyRow(body, 8, "No former employees yet.");
+                return;
+            }
+
+            former.forEach(function (r) {
+                var tr = document.createElement("tr");
+                tr.appendChild(nameCell(r.e.fullName, ""));
+                tr.appendChild(makeCell(r.e.department));
+                tr.appendChild(makeCell(r.e.role));
+                tr.appendChild(makeCell(formatDisplay(r.lc.lastWorkingDay)));
+                tr.appendChild(badgeCell(r.lc.color, r.lc.label));
+                tr.appendChild(makeCell(reasonText(r)));
+                tr.appendChild(makeCell(r.e.handover || "-"));
+                tr.appendChild(badgeCell(r.lc.replacementColor, r.lc.replacementLabel));
+                body.appendChild(tr);
+            });
+        }
+
+        // ----- Page: training -----
+        function renderTraining() {
+            var body = el("trainingBody");
+            body.innerHTML = "";
+
+            var list = getList(KEYS.training).slice().sort(function (a, b) {
+                return a.startDate < b.startDate ? -1 : 1;
+            });
+
+            if (list.length === 0) {
+                emptyRow(body, 8, "No trainings added.");
+                return;
+            }
+
+            var trainingList = getList(KEYS.training);
+            list.forEach(function (t) {
+                var emp = findEmployee(t.replacingEmployeeId);
+                var lc = emp ? getLifecycle(emp, trainingList) : null;
+
+                var tr = document.createElement("tr");
+                tr.appendChild(makeCell(t.traineeName));
+                tr.appendChild(makeCell(emp ? emp.fullName : (t.replacingName || "")));
+                tr.appendChild(makeCell(t.department));
+                tr.appendChild(makeCell(lc ? formatDisplay(lc.lastWorkingDay) : "-"));
+                tr.appendChild(makeCell(formatDisplay(parseDate(t.startDate))));
+                tr.appendChild(makeCell(formatDisplay(parseDate(t.endDate))));
+                tr.appendChild(makeCell(t.trainer || "-"));
+                tr.appendChild(makeCell(t.status));
+                body.appendChild(tr);
+            });
+        }
+
+        // ----- Page: leave record -----
+        function renderLeave(rows) {
+            var body = el("leaveBody");
+            body.innerHTML = "";
+            var list = leaveRows(rows);
+
+            var total = 0;
+            list.forEach(function (x) { total += leaveDays(x.l); });
+            el("leaveTitle").textContent = "6. Leave Record (" + plural(list.length, "leave") + ", " + plural(total, "day") + ")";
+
+            if (list.length === 0) {
+                emptyRow(body, 8, "No leave recorded yet.");
+                return;
+            }
+
+            list.forEach(function (x) {
+                var st = leaveState(x.l);
+                var tr = document.createElement("tr");
+                tr.appendChild(nameCell(x.r.e.fullName, x.r.lc.isFormer ? "former employee" : x.r.e.role));
+                tr.appendChild(makeCell(x.r.e.department));
+                tr.appendChild(makeCell(x.l.type));
+                tr.appendChild(makeCell(formatDisplay(parseDate(x.l.from))));
+                tr.appendChild(makeCell(formatDisplay(parseDate(x.l.to))));
+                tr.appendChild(makeCell(leaveDays(x.l)));
+                tr.appendChild(makeCell(x.l.reason || "-"));
+                tr.appendChild(badgeCell(st.color, st.label));
+                body.appendChild(tr);
+            });
+        }
+
+        // ----- Page: trial record -----
+        function renderTrials(rows) {
+            var body = el("trialBody");
+            body.innerHTML = "";
+            var list = trialRows(rows);
+            el("trialTitle").textContent = "7. Trial Record (" + list.length + ")";
+
+            if (list.length === 0) {
+                emptyRow(body, 7, "No trials recorded yet.");
+                return;
+            }
+
+            list.forEach(function (r) {
+                var tr = document.createElement("tr");
+                tr.appendChild(nameCell(r.e.fullName, r.lc.isFormer ? "former employee" : r.e.role));
+                tr.appendChild(makeCell(r.e.department));
+                tr.appendChild(makeCell(formatDisplay(r.trial.start)));
+                tr.appendChild(makeCell(formatDisplay(r.trial.end)));
+                tr.appendChild(badgeCell(r.trial.color, r.trial.label));
+                tr.appendChild(makeCell(r.e.trialDecidedOn ? formatDisplay(parseDate(r.e.trialDecidedOn)) : "-"));
+                tr.appendChild(makeCell(r.e.trialNote || "-"));
+                body.appendChild(tr);
+            });
+        }
+
+        // ================= CSV export =================
+        // A cell starting with = @ (or + - followed by a non-digit) gets a ' in front
+        // so Excel does not run it as a formula.
+        function csvCell(value) {
+            var s = (value === undefined || value === null) ? "" : String(value);
+            if (/^(=|@|[+\-](?![0-9]))/.test(s)) s = "'" + s;
+            return '"' + s.replace(/"/g, '""') + '"';
+        }
+
+        function downloadCSV(name, headers, rows) {
+            if (rows.length === 0) {
+                showMessage("There is no data to export for " + name + ".", "error");
+                return;
+            }
+
+            var lines = [headers.map(csvCell).join(",")];
+            rows.forEach(function (r) { lines.push(r.map(csvCell).join(",")); });
+
+            // \uFEFF helps Excel read the file correctly
+            var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+            var url = URL.createObjectURL(blob);
+            var fileName = name + "-" + formatDate(today()) + ".csv";
+
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+
+            showMessage(fileName + " downloaded (" + rows.length + " rows).", "success");
+        }
+
+        function exportTracker() {
+            var rows = buildRows();
+            var ordered = currentRows(rows).concat(formerRows(rows));
+
+            var data = ordered.map(function (r) {
+                var e = r.e, lc = r.lc;
+                var renewals = e.renewals || [];
+                var t = lc.training;
+                var tot = leaveTotals(e);
+                return [
+                    e.empCode, e.fullName, e.department, e.role, e.status,
+                    e.contractStart, formatDate(lc.contractEnd), renewals.length,
+                    renewals.map(function (x) { return x.previousEnd; }).join("; "),
+                    formatDate(lc.alertStart), formatDate(noticeStarts(lc)), formatDate(lc.lastWorkingDay),
+                    lc.isFormer ? "" : lc.daysLeft,
+                    lc.label, lc.status,
+                    e.exitDate || "", e.exitReason || "", e.handover || "",
+                    t ? t.traineeName : "", t ? (t.trainer || "") : "",
+                    t ? t.startDate : "", t ? t.endDate : "", t ? t.status : "",
+                    formatDate(lc.trainingStart), lc.replacementLabel,
+                    r.trial ? e.trialStart : "", r.trial ? formatDate(r.trial.end) : "", r.trial ? r.trial.label : "",
+                    tot.times, tot.days, r.leave ? "Yes" : "No"
+                ];
+            });
+
+            downloadCSV("contract-tracker", [
+                "Employee ID", "Name", "Department", "Role", "Type",
+                "Contract Start", "Contract End (current)", "Times Renewed", "Previous End Dates",
+                "Alert Starts", "Notice Period Starts", "Last Working Day", "Days Left",
+                "Status", "Employment Status",
+                "Resignation / Leave Date", "Exit Reason", "Handover",
+                "Replacement Trainee", "Trainer", "Training Start", "Training End", "Training Status",
+                "Training Should Start By", "Replacement Status",
+                "Trial Start", "Trial End", "Trial Status",
+                "Leave Taken (times)", "Leave Taken (days)", "On Leave Today"
+            ], data);
+        }
+
+        function exportFormer() {
+            var data = formerRows(buildRows()).map(function (r) {
+                var e = r.e, lc = r.lc;
+                return [e.empCode, e.fullName, e.department, e.role, formatDate(lc.lastWorkingDay),
+                        lc.label, reasonText(r), e.handover || "",
+                        lc.training ? lc.training.traineeName : "", lc.replacementLabel,
+                        (e.renewals || []).length];
+            });
+            downloadCSV("former-employees",
+                ["Employee ID", "Name", "Department", "Role", "Left On", "How", "Reason", "Handover",
+                 "Replacement Trainee", "Replacement Status", "Times Renewed"], data);
+        }
+
+        function exportLeave() {
+            var data = leaveRows(buildRows()).map(function (x) {
+                var e = x.r.e;
+                return [e.empCode, e.fullName, e.department, x.l.type, x.l.from, x.l.to,
+                        leaveDays(x.l), x.l.reason || "", x.l.addedOn || "", leaveState(x.l).label];
+            });
+            downloadCSV("leave-record",
+                ["Employee ID", "Name", "Department", "Leave Type", "From", "To", "Days",
+                 "Reason", "Recorded On", "Status"], data);
+        }
+
+        function exportTrials() {
+            var data = trialRows(buildRows()).map(function (r) {
+                var e = r.e;
+                return [e.empCode, e.fullName, e.department, e.trialStart, formatDate(r.trial.end),
+                        r.trial.label, e.trialDecidedOn || "", e.trialNote || "", r.lc.label];
+            });
+            downloadCSV("trial-record",
+                ["Employee ID", "Name", "Department", "Trial Start", "Trial End", "Trial Status",
+                 "Decided On", "Note", "Employee Stage"], data);
+        }
+
+        function exportTraining() {
+            var trainingList = getList(KEYS.training);
+            var data = trainingList.map(function (t) {
+                var emp = findEmployee(t.replacingEmployeeId);
+                var lc = emp ? getLifecycle(emp, trainingList) : null;
+                return [t.traineeName, emp ? emp.fullName : t.replacingName, t.department,
+                        lc ? formatDate(lc.lastWorkingDay) : "", t.startDate, t.endDate,
+                        t.trainer, t.status, t.topics];
+            });
+            downloadCSV("training",
+                ["Trainee", "Replacing", "Department", "Replaced Person's Last Day", "Start", "End",
+                 "Trainer", "Status", "Topics"], data);
+        }
+
+        function exportRequirements() {
+            var data = getRequirements().map(function (r) {
+                return [r.department, r.required, r.current, shortageOf(r)];
+            });
+            downloadCSV("requirements", ["Department", "Required", "Current", "Shortage"], data);
+        }
+
+        // ----- Connect buttons first -----
+        el("printBtn").addEventListener("click", function () { window.print(); });
+        el("expTracker").addEventListener("click", exportTracker);
+        el("expFormer").addEventListener("click", exportFormer);
+        el("expLeave").addEventListener("click", exportLeave);
+        el("expTrials").addEventListener("click", exportTrials);
+        el("expTraining").addEventListener("click", exportTraining);
+        el("expRequirements").addEventListener("click", exportRequirements);
+
+        // ----- Start -----
+        var settings = getSettings();
+        el("generated").textContent = "Generated on " + formatDisplay(today());
+        el("rulesText").textContent = "Rules used: alert starts " + getAlertMonths() +
+            " months before the contract ends; notice period " + getNoticeDays() +
+            " days; replacement training " + settings.trainingMonths + " months + " +
+            settings.safetyGapMonths + " month gap before the last working day; trial " +
+            getTrialDays() + " days.";
+
+        var allRows = buildRows();
+        var current = currentRows(allRows);
+        var former = formerRows(allRows);
+        var reqs = getRequirements();
+
+        renderCards(current, former, reqs);
+        renderTracker(current);
+        renderForecast(current);
+        renderRequirements(reqs);
+        renderFormer(former);
+        renderTraining();
+        renderLeave(allRows);
+        renderTrials(allRows);
+    </script>
+
+</body>
+</html>
