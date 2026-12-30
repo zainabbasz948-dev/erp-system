@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body { display: flex; align-items: center; justify-content: center; min-height: 100vh;
+               background: linear-gradient(135deg, var(--main-dark), var(--accent)); }
+        .login-box { background: #fff; width: 100%; max-width: 380px; padding: 30px; margin: 15px;
+                     border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+        .login-box h1 { color: var(--main); font-size: 22px; text-align: center; margin-bottom: 4px; }
+        .login-box .sub { text-align: center; color: #5b6b80; font-size: 13px; margin-bottom: 20px; }
+        .login-box .form-group { margin-bottom: 14px; }
+        .login-box .btn { width: 100%; padding: 11px; font-size: 15px; margin-top: 6px; }
+        .message { display: none; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 14px; }
+        .message.error { display: block; background: #fdeaea; color: #a12b2b; border: 1px solid #d64545; }
+        .show-pass { font-size: 13px; color: #5b6b80; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+        .show-pass input { padding: 0; }
+        .demo-hint { margin-top: 18px; font-size: 12px; color: #5b6b80; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div class="login-box">
+        <h1>Employee Forecasting System</h1>
+        <p class="sub">Please log in to continue</p>
+
+        <div id="message" class="message"></div>
+
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" autocomplete="off">
+        </div>
+        <label class="show-pass"><input type="checkbox" id="showPass"> Show password</label>
+
+        <button type="button" class="btn" id="loginBtn">Login</button>
+
+        
+    </div>
+
+    <script>
+        // Login details (change these two lines to use another username or password)
+        var USERNAME = "admin";
+        var PASSWORD = "admin123";
+
+        // Opening this page always logs the user out (the Logout link comes here)
+        try { sessionStorage.removeItem("efs_user"); } catch (e) {}
+
+        function el(id) {
+            return document.getElementById(id);
+        }
+
+        function showError(text) {
+            var box = el("message");
+            box.textContent = text;
+            box.className = "message error";
+        }
+
+        function login() {
+            var user = el("username").value.trim();
+            var pass = el("password").value;
+
+            if (user === "" || pass === "") {
+                showError("Please enter the username and the password.");
+                return;
+            }
+
+            if (user.toLowerCase() === USERNAME && pass === PASSWORD) {
+                try {
+                    sessionStorage.setItem("efs_user", USERNAME);
+                } catch (e) {
+                    showError("Could not start the session. Please check your browser settings.");
+                    return;
+                }
+                window.location.href = "dashboard.html";
+            } else {
+                showError("Wrong username or password.");
+                el("password").value = "";
+            }
+        }
+
+        el("loginBtn").addEventListener("click", login);
+        el("showPass").addEventListener("change", function () {
+            el("password").type = this.checked ? "text" : "password";
+        });
+        el("password").addEventListener("keydown", function (event) {
+            if (event.key === "Enter") login();
+        });
+        el("username").addEventListener("keydown", function (event) {
+            if (event.key === "Enter") el("password").focus();
+        });
+    </script>
+
+</body>
+</html>
