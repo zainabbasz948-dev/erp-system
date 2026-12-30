@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Lifecycle Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .pass { color: #1d6b3c; }
+        .fail { color: #c0392b; font-weight: bold; }
+        h2 { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Lifecycle Test (temporary page)</h1>
+    <p id="summary"></p>
+    <div id="out"></div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/forecast.js"></script>
+    <script>
+        // Dates are relative to today, so the test works on any day.
+        // Settings must be: training 3, gap 1 (the defaults).
+        function d(n) { return formatDate(addDays(today(), n)); }
+        function emp(extra) {
+            return Object.assign({ id: "e1", contractStart: d(-200), contractEnd: d(200) }, extra);
+        }
+        function tr(status) { return [{ replacingEmployeeId: "e1", status: status }]; }
+
+        var tests = [
+            { n: "Active, contract ends in 200 days", e: emp({}), t: [], x: { label: "Active", color: "green", former: false } },
+            { n: "Contract ends in 80 days", e: emp({ contractEnd: d(80) }), t: [], x: { label: "Under 3 months", color: "yellow", former: false } },
+            { n: "Contract ends in 20 days", e: emp({ contractEnd: d(20) }), t: [], x: { label: "Notice period", color: "orange", former: false } },
+            { n: "Contract ended 5 days ago", e: emp({ contractEnd: d(-5) }), t: [], x: { label: "Contract completed", color: "red", former: true } },
+            { n: "Resigned 5 days ago (25 notice days left)", e: emp({ employmentStatus: "Resigned", exitDate: d(-5) }), t: [], x: { label: "Resigned, serving notice", color: "orange", former: false, days: 25 } },
+            { n: "Resigned 40 days ago (already left)", e: emp({ employmentStatus: "Resigned", exitDate: d(-40) }), t: [], x: { label: "Resigned (left)", color: "grey", former: true } },
+            { n: "Left suddenly yesterday", e: emp({ employmentStatus: "Left Suddenly", exitDate: d(-1) }), t: [], x: { label: "Left suddenly", color: "red", former: true } },
+            { n: "Old record without a status", e: emp({ contractEnd: d(150) }), t: [], x: { label: "Active", color: "green", former: false } },
+
+            { n: "No training, training start date passed", e: emp({ contractEnd: d(100) }), t: [], x: { rep: "Overdue: hire now", repColor: "red" } },
+            { n: "No training, far from contract end", e: emp({ contractEnd: d(300) }), t: [], x: { rep: "Not due yet", repColor: "grey" } },
+            { n: "Training not started", e: emp({ contractEnd: d(100) }), t: tr("Not Started"), x: { rep: "Training not started", repColor: "yellow" } },
+            { n: "Training in progress", e: emp({ contractEnd: d(100) }), t: tr("In Progress"), x: { rep: "Training in progress", repColor: "yellow" } },
+            { n: "Training completed", e: emp({ contractEnd: d(100) }), t: tr("Completed"), x: { rep: "Replacement ready", repColor: "green" } },
+            { n: "Cancelled training does not count", e: emp({ contractEnd: d(100) }), t: tr("Cancelled"), x: { rep: "Overdue: hire now", repColor: "red" } },
+            { n: "Left suddenly, replacement training completed", e: emp({ employmentStatus: "Left Suddenly", exitDate: d(-1) }), t: tr("Completed"), x: { rep: "Replaced", repColor: "green" } },
+            { n: "Contract completed, no replacement", e: emp({ contractEnd: d(-5) }), t: [], x: { rep: "No replacement", repColor: "red" } }
+        ];
+
+        var out = document.getElementById("out");
+        var passed = 0;
+
+        tests.forEach(function (test, i) {
+            var r = getLifecycle(test.e, test.t);
+            var problems = [];
+
+            if (test.x.label !== undefined && r.label !== test.x.label) problems.push("label is '" + r.label + "'");
+            if (test.x.color !== undefined && r.color !== test.x.color) problems.push("color is '" + r.color + "'");
+            if (test.x.former !== undefined && r.isFormer !== test.x.former) problems.push("former is " + r.isFormer);
+            if (test.x.days !== undefined && r.daysLeft !== test.x.days) problems.push("days left is " + r.daysLeft);
+            if (test.x.rep !== undefined && r.replacementLabel !== test.x.rep) problems.push("replacement is '" + r.replacementLabel + "'");
+            if (test.x.repColor !== undefined && r.replacementColor !== test.x.repColor) problems.push("replacement color is '" + r.replacementColor + "'");
+
+            var p = document.createElement("p");
+            if (problems.length === 0) {
+                passed++;
+                p.className = "pass";
+                p.textContent = "PASS  " + (i + 1) + ". " + test.n;
+            } else {
+                p.className = "fail";
+                p.textContent = "FAIL  " + (i + 1) + ". " + test.n + "  ->  " + problems.join(", ");
+            }
+            out.appendChild(p);
+        });
+
+        document.getElementById("summary").textContent =
+            passed + " of " + tests.length + " tests passed.  (Settings used: training " +
+            getSettings().trainingMonths + " months, gap " + getSettings().safetyGapMonths + " month)";
+    </script>
+</body>
+</html>
